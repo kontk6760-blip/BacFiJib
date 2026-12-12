@@ -14,11 +14,11 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
-    int navy = Color.rgb(8, 39, 91);
-    int blue = Color.rgb(25, 105, 220);
-    int pale = Color.rgb(239, 245, 255);
+    int navy = Color.rgb(7, 25, 58);
+    int blue = Color.rgb(174, 132, 48);
+    int pale = Color.rgb(247, 246, 241);
     int white = Color.WHITE;
-    int ink = Color.rgb(24, 45, 75);
+    int ink = Color.rgb(28, 39, 57);
     LinearLayout root, content;
     String stream = "اختر الشعبة";
     JSONObject catalog, selectedStream;
@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(radius);
-        d.setStroke(1, Color.rgb(225, 234, 249));
+        d.setStroke(1, Color.rgb(226, 211, 174));
         return d;
     }
 
@@ -65,6 +65,14 @@ public class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(pale);
+        root.setClipToPadding(false);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(insets.getSystemWindowInsetLeft(),
+                    insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),
+                    insets.getSystemWindowInsetBottom());
+            return insets;
+        });
 
         TextView head = text("📚 باك في جيب\n" + title, 23, white);
         head.setTypeface(null, Typeface.BOLD);
@@ -81,7 +89,9 @@ public class MainActivity extends Activity {
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
-        nav.setBackgroundColor(white);
+        nav.setBackground(shape(white, 22));
+        nav.setElevation(8f);
+        nav.setPadding(4, 4, 4, 4);
         String[] labels = {"🏠\nالرئيسية", "🎓\nالشعب", "⭐\nالمفضلة", "ℹ️\nحول"};
         Runnable[] actions = {
             () -> home(),
@@ -93,10 +103,13 @@ public class MainActivity extends Activity {
             final int n = i;
             TextView item = text(labels[i], 13, navy);
             item.setTypeface(null, Typeface.BOLD);
+            item.setMinHeight(58);
             nav.addView(item, new LinearLayout.LayoutParams(0, 62, 1));
             item.setOnClickListener(v -> actions[n].run());
         }
-        root.addView(nav, new LinearLayout.LayoutParams(-1, 62));
+        LinearLayout.LayoutParams navParams = new LinearLayout.LayoutParams(-1, 70);
+        navParams.setMargins(10, 4, 10, 6);
+        root.addView(nav, navParams);
         setContentView(root);
     }
 
@@ -106,9 +119,10 @@ public class MainActivity extends Activity {
         b.setTypeface(null, Typeface.BOLD);
         b.setMinHeight(66);
         b.setPadding(18, 14, 18, 14);
-        b.setBackground(shape(white, 24));
+        b.setBackground(shape(white, 22));
+        b.setElevation(2f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, 6, 0, 8);
+        lp.setMargins(0, 7, 0, 9);
         content.addView(b, lp);
         b.setOnClickListener(v -> action.run());
     }
