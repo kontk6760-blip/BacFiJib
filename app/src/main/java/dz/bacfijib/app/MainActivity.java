@@ -14,13 +14,13 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
-    final int navy = Color.rgb(10, 25, 55);
-    final int navy2 = Color.rgb(18, 43, 82);
-    final int gold = Color.rgb(190, 151, 75);
-    final int pale = Color.rgb(246, 247, 250);
-    final int white = Color.WHITE;
-    final int ink = Color.rgb(34, 43, 61);
-    final int muted = Color.rgb(116, 126, 143);
+    final int navy = Color.rgb(6, 16, 35);
+    final int navy2 = Color.rgb(13, 34, 65);
+    final int gold = Color.rgb(232, 190, 92);
+    final int pale = Color.rgb(7, 18, 38);
+    final int white = Color.rgb(244, 247, 252);
+    final int ink = Color.rgb(235, 241, 250);
+    final int muted = Color.rgb(165, 181, 205);
     LinearLayout root, content;
     String stream = "اختر الشعبة";
     JSONObject catalog, selectedStream;
@@ -68,59 +68,70 @@ public class MainActivity extends Activity {
         return l;
     }
 
+    GradientDrawable gradient(int first, int second, int radius, int border) {
+        GradientDrawable d = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{first, second}
+        );
+        d.setCornerRadius(radius);
+        d.setStroke(1, border);
+        return d;
+    }
+
     void base(String title) {
         root = vertical();
-        root.setBackgroundColor(pale);
+        root.setBackgroundColor(navy);
         root.setClipToPadding(false);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(insets.getSystemWindowInsetLeft(),
-                    insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(),
-                    insets.getSystemWindowInsetBottom());
+            v.setPadding(
+                insets.getSystemWindowInsetLeft(),
+                insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(),
+                insets.getSystemWindowInsetBottom()
+            );
             return insets;
         });
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(18, 13, 18, 13);
-        header.setBackground(bg(navy, 0));
+        LinearLayout header = vertical();
+        header.setPadding(20, 15, 20, 15);
+        header.setBackground(gradient(navy2, navy, 0, gold));
 
-        TextView brand = label("بــاك فــي جــيــب  ✦", 19, gold,
-                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        TextView brand = label("✦  بــاك فــي جــيــب", 20, gold,
+            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         brand.setTypeface(null, Typeface.BOLD);
         header.addView(brand);
 
-        TextView page = label(title, 14, white,
-                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        TextView page = label(title, 13, white,
+            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         header.addView(page);
         root.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
         content = vertical();
-        content.setPadding(16, 17, 16, 22);
+        content.setPadding(16, 18, 16, 24);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackground(bg(white, 20));
-        nav.setElevation(10f);
+        nav.setBackground(gradient(navy2, navy, 20, Color.rgb(75, 99, 137)));
+        nav.setElevation(12f);
         nav.setPadding(5, 5, 5, 5);
 
-        String[] labels = {"⌂\nالرئيسية", "▦\nالشعب", "☆\nالمفضلة", "ⓘ\nحول"};
+        String[] labels = {"⌂\\nالرئيسية", "▦\\nالشعب", "☆\\nالمفضلة", "ⓘ\\nحول"};
         Runnable[] actions = {
-                () -> home(),
-                () -> streams(),
-                () -> section("المفضلة"),
-                () -> section("حول التطبيق")
+            () -> home(),
+            () -> streams(),
+            () -> section("المفضلة"),
+            () -> section("حول التطبيق")
         };
 
         for (int i = 0; i < labels.length; i++) {
             final int n = i;
-            TextView item = label(labels[i], 12, navy,
-                    Gravity.CENTER);
+            TextView item = label(labels[i], 12, i == 0 ? gold : white,
+                Gravity.CENTER);
             item.setTypeface(null, Typeface.BOLD);
             item.setMinHeight(54);
             nav.addView(item, new LinearLayout.LayoutParams(0, 58, 1));
@@ -128,60 +139,68 @@ public class MainActivity extends Activity {
         }
 
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
-        np.setMargins(12, 5, 12, 7);
+        np.setMargins(12, 5, 12, 8);
         root.addView(nav, np);
         setContentView(root);
     }
 
     void card(String title, String subtitle, String icon, Runnable action) {
         LinearLayout box = vertical();
-        box.setPadding(15, 13, 15, 13);
-        box.setBackground(bg(white, 18));
-        box.setElevation(2f);
+        box.setPadding(16, 15, 16, 15);
+        box.setBackground(gradient(
+            Color.rgb(19, 43, 78),
+            Color.rgb(11, 28, 54),
+            19,
+            Color.rgb(66, 91, 128)
+        ));
+        box.setElevation(4f);
 
-        TextView a = label(icon + "   " + title, 17, navy,
-                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        TextView a = label(icon + "   " + title, 16, gold,
+            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         a.setTypeface(null, Typeface.BOLD);
         box.addView(a);
 
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView b = label(subtitle, 13, muted,
-                    Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
             box.addView(b);
         }
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, 5, 0, 9);
+        lp.setMargins(0, 6, 0, 10);
         content.addView(box, lp);
         box.setOnClickListener(v -> action.run());
     }
 
     void hero(String title, String subtitle) {
         LinearLayout box = vertical();
-        box.setPadding(18, 22, 18, 22);
-        box.setBackground(bg(navy, 23));
+        box.setPadding(20, 23, 20, 23);
+        box.setBackground(gradient(
+            Color.rgb(24, 59, 105),
+            Color.rgb(6, 19, 42),
+            24,
+            gold
+        ));
 
-        TextView small = label("BAC FI JIB  •  2027", 12, gold,
-                Gravity.RIGHT);
+        TextView small = label("BAC FI JIB   •   2027", 12, gold, Gravity.RIGHT);
         small.setTypeface(null, Typeface.BOLD);
         box.addView(small);
 
         TextView main = label(title, 25, white,
-                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         main.setTypeface(null, Typeface.BOLD);
         box.addView(main);
 
-        TextView sub = label(subtitle, 14, Color.rgb(218, 226, 240),
-                Gravity.RIGHT);
+        TextView sub = label(subtitle, 14, Color.rgb(205, 218, 237), Gravity.RIGHT);
         box.addView(sub);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, 0, 0, 16);
+        lp.setMargins(0, 0, 0, 18);
         content.addView(box, lp);
     }
 
     void heading(String title, String subtitle) {
-        TextView h = label(title, 18, navy, Gravity.RIGHT);
+        TextView h = label("✦  " + title, 18, gold, Gravity.RIGHT);
         h.setTypeface(null, Typeface.BOLD);
         content.addView(h);
         if (subtitle != null) {
@@ -200,13 +219,13 @@ public class MainActivity extends Activity {
         LinearLayout status = new LinearLayout(this);
         status.setPadding(13, 13, 13, 13);
         status.setGravity(Gravity.CENTER);
-        status.setBackground(bg(Color.rgb(255, 250, 238), 17));
+        status.setBackground(gradient(navy2, navy, 17, gold));
 
         TextView statusText = label(
                 selectedStream == null
                         ? "لم تختر شعبة البكالوريا بعد"
                         : "شعبتك الحالية: " + stream,
-                14, navy, Gravity.CENTER);
+                14, gold, Gravity.CENTER);
         statusText.setTypeface(null, Typeface.BOLD);
         status.addView(statusText);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
