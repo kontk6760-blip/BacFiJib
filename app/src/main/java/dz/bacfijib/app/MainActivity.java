@@ -93,13 +93,38 @@ public class MainActivity extends Activity {
 
     void streams() {
         base("اختيار الشعبة");
-        String[] names={"علوم تجريبية","رياضيات","تقني رياضي","تسيير واقتصاد","آداب وفلسفة","لغات أجنبية","فنون"};
-        for(String n:names) button("🎓 "+n,()->{
-            stream=n;
-            Toast.makeText(this,"تم اختيار "+n,Toast.LENGTH_SHORT).show();
+        try {
+            JSONArray list = catalog.getJSONArray("streams");
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject item = list.getJSONObject(i);
+                String name = item.getString("name");
+                button("🎓 " + name, () -> {
+                    stream = name;
+                    chooseSpecialty(item);
+                });
+            }
+        } catch (Exception e) {
+            content.addView(text("تعذر قراءة قائمة الشعب.", 17, Color.RED));
+        }
+        button("⬅️ الرئيسية", () -> home());
+    }
+
+    void chooseSpecialty(JSONObject item) {
+        JSONArray specialties = item.optJSONArray("specialties");
+        if (specialties == null || specialties.length() == 0) {
             subjects();
-        });
-        button("⬅️ الرئيسية",()->home());
+            return;
+        }
+        base("اختيار التخصص");
+        content.addView(text("الشعبة: " + stream, 18, blue));
+        for (int i = 0; i < specialties.length(); i++) {
+            String specialty = specialties.optString(i);
+            button("📘 " + specialty, () -> {
+                stream = item.optString("name") + " — " + specialty;
+                subjects();
+            });
+        }
+        button("⬅️ الشعب", () -> streams());
     }
 
     void subjects() {
