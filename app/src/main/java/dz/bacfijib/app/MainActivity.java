@@ -2,24 +2,26 @@ package dz.bacfijib.app;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.*;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.*;
-import android.graphics.drawable.GradientDrawable;
 
 public class MainActivity extends Activity {
-    int navy = Color.rgb(12,48,65), blue = Color.rgb(25,105,145);
-    int bg = Color.rgb(245,248,250), white = Color.WHITE;
+    int navy = Color.rgb(8, 39, 91);
+    int blue = Color.rgb(25, 105, 220);
+    int pale = Color.rgb(239, 245, 255);
+    int white = Color.WHITE;
+    int ink = Color.rgb(24, 45, 75);
     LinearLayout root, content;
     String stream = "اختر الشعبة";
-    JSONObject catalog;
-    JSONObject selectedStream;
+    JSONObject catalog, selectedStream;
     String selectedSpecialty = "";
 
     void loadCatalog() {
@@ -29,7 +31,7 @@ public class MainActivity extends Activity {
             catalog = new JSONObject(new String(data, 0, read, StandardCharsets.UTF_8));
         } catch (Exception e) {
             catalog = new JSONObject();
-            Toast.makeText(this, "تعذر تحميل قاعدة المحتوى", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "تعذر تحميل قائمة الشعب", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -41,66 +43,119 @@ public class MainActivity extends Activity {
         home();
     }
 
-    GradientDrawable shape(int color) {
+    GradientDrawable shape(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
-        d.setColor(color); d.setCornerRadius(24);
+        d.setColor(color);
+        d.setCornerRadius(radius);
+        d.setStroke(1, Color.rgb(225, 234, 249));
         return d;
     }
 
     TextView text(String s, int size, int color) {
         TextView t = new TextView(this);
-        t.setText(s); t.setTextSize(size); t.setTextColor(color);
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(color);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(12,12,12,12);
+        t.setPadding(12, 12, 12, 12);
         return t;
     }
 
     void base(String title) {
         root = new LinearLayout(this);
-        root.setOrientation(1); root.setBackgroundColor(bg);
-        TextView head = text("📚 باك في جيب\n"+title,23,white);
-        head.setTypeface(null,Typeface.BOLD);
-        head.setBackgroundColor(navy);
-        root.addView(head,new LinearLayout.LayoutParams(-1,-2));
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(pale);
+
+        TextView head = text("📚 باك في جيب\n" + title, 23, white);
+        head.setTypeface(null, Typeface.BOLD);
+        head.setBackground(shape(navy, 0));
+        head.setPadding(14, 22, 14, 22);
+        root.addView(head, new LinearLayout.LayoutParams(-1, -2));
+
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
-        content.setOrientation(1); content.setPadding(18,16,18,24);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(15, 16, 15, 20);
         scroll.addView(content);
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setBackgroundColor(white);
+        String[] labels = {"🏠\nالرئيسية", "🎓\nالشعب", "⭐\nالمفضلة", "ℹ️\nحول"};
+        Runnable[] actions = {
+            () -> home(),
+            () -> streams(),
+            () -> section("المفضلة"),
+            () -> section("حول التطبيق")
+        };
+        for (int i = 0; i < labels.length; i++) {
+            final int n = i;
+            TextView item = text(labels[i], 13, navy);
+            item.setTypeface(null, Typeface.BOLD);
+            nav.addView(item, new LinearLayout.LayoutParams(0, 62, 1));
+            item.setOnClickListener(v -> actions[n].run());
+        }
+        root.addView(nav, new LinearLayout.LayoutParams(-1, 62));
         setContentView(root);
     }
 
     void button(String label, Runnable action) {
-        TextView b = text(label,18,navy);
-        b.setTypeface(null,Typeface.BOLD);
-        b.setBackground(shape(white));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2);
-        lp.setMargins(0,7,0,7);
-        content.addView(b,lp);
+        TextView b = text(label, 17, ink);
+        b.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setMinHeight(66);
+        b.setPadding(18, 14, 18, 14);
+        b.setBackground(shape(white, 24));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 6, 0, 8);
+        content.addView(b, lp);
         b.setOnClickListener(v -> action.run());
     }
 
+    void banner(String title, String subtitle) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(16, 20, 16, 20);
+        box.setBackground(shape(navy, 28));
+        TextView a = text(title, 25, white);
+        a.setTypeface(null, Typeface.BOLD);
+        TextView b = text(subtitle, 15, Color.rgb(220, 235, 255));
+        box.addView(a);
+        box.addView(b);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 4, 0, 16);
+        content.addView(box, lp);
+    }
+
     void home() {
-        base("منصة المراجعة والتحضير");
-        TextView welcome = text("مرحباً بك 👋\nرحلتك نحو النجاح تبدأ من هنا",21,navy);
-        content.addView(welcome);
-        button("🎓 اختيار شعبة البكالوريا",()->streams());
-        button("📚 المواد والدروس",()->subjects());
-        button("📝 الملخصات",()->section("الملخصات"));
-        button("✍️ التمارين والحلول",()->section("التمارين والحلول"));
-        button("🏆 مواضيع البكالوريا السابقة",()->section("مواضيع البكالوريا"));
-        button("📊 متابعة التقدم",()->section("متابعة التقدم"));
-        button("ℹ️ حول التطبيق",()->section("باك في جيب - الإصدار الأول"));
+        base("منصة التحضير للبكالوريا 2027");
+        banner("🎓 نجاحك يبدأ من هنا", "كل ما تحتاجه للتحضير لشهادة البكالوريا");
+        TextView current = text(
+            selectedStream == null ? "لم تختر شعبة البكالوريا بعد" : "شعبتك الحالية: " + stream,
+            17, blue);
+        current.setTypeface(null, Typeface.BOLD);
+        content.addView(current);
+        button("🎓  اختيار شعبة البكالوريا", () -> streams());
+        button("📚  المواد الدراسية والمعاملات", () -> subjects());
+        button("🧭  تغيير الشعبة أو التخصص", () -> streams());
+        button("📝  الاختبارات — قريباً", () -> section("الاختبارات"));
+        button("📖  الدروس والملخصات — قريباً", () -> section("الدروس والملخصات"));
+        button("📂  مواضيع البكالوريا — قريباً", () -> section("مواضيع البكالوريا"));
+        TextView note = text("✨ واجهة بسيطة ومنظمة لمساعدتك على النجاح", 15, blue);
+        content.addView(note);
     }
 
     void streams() {
-        base("اختيار الشعبة");
+        base("اختيار شعبة البكالوريا");
+        banner("اختر شعبتك", "ستظهر لك المواد والمعاملات الخاصة بها");
         try {
             JSONArray list = catalog.getJSONArray("streams");
             for (int i = 0; i < list.length(); i++) {
                 JSONObject item = list.getJSONObject(i);
                 String name = item.getString("name");
-                button("🎓 " + name, () -> {
+                button("🎓  " + name + "     ←", () -> {
                     stream = name;
                     selectedStream = item;
                     selectedSpecialty = "";
@@ -108,9 +163,9 @@ public class MainActivity extends Activity {
                 });
             }
         } catch (Exception e) {
-            content.addView(text("تعذر قراءة قائمة الشعب.", 17, Color.RED));
+            content.addView(text("تعذر قراءة قائمة الشعب", 17, Color.RED));
         }
-        button("⬅️ الرئيسية", () -> home());
+        button("🏠  الرئيسية", () -> home());
     }
 
     void chooseSpecialty(JSONObject item) {
@@ -123,69 +178,65 @@ public class MainActivity extends Activity {
         content.addView(text("الشعبة: " + stream, 18, blue));
         for (int i = 0; i < specialties.length(); i++) {
             String specialty = specialties.optString(i);
-            button("📘 " + specialty, () -> {
+            button("📘  " + specialty, () -> {
                 stream = item.optString("name") + " — " + specialty;
                 selectedStream = item;
                 selectedSpecialty = specialty;
                 subjects();
             });
         }
-        button("⬅️ الشعب", () -> streams());
+        button("⬅️  الشعب", () -> streams());
     }
 
     void subjects() {
         base("المواد الدراسية");
-        content.addView(text("الشعبة: " + stream, 18, blue));
-
         if (selectedStream == null) {
-            content.addView(text("اختر الشعبة أولاً لعرض موادها.", 17, Color.DKGRAY));
-            button("🎓 اختيار الشعبة", () -> streams());
-            button("🏠 الرئيسية", () -> home());
+            content.addView(text("اختر شعبة البكالوريا أولاً", 18, ink));
+            button("🎓  اختيار الشعبة", () -> streams());
+            button("🏠  الرئيسية", () -> home());
             return;
         }
 
-        JSONArray list = selectedStream.optJSONArray("subjects");
+        TextView chosen = text("🎓  " + stream, 18, blue);
+        chosen.setTypeface(null, Typeface.BOLD);
+        content.addView(chosen);
 
+        JSONArray list = selectedStream.optJSONArray("subjects");
         if (list == null || list.length() == 0) {
-            content.addView(text("قائمة المواد غير متوفرة حالياً.", 17, Color.DKGRAY));
+            content.addView(text("قائمة المواد غير متوفرة حالياً", 17, ink));
         } else {
             for (int i = 0; i < list.length(); i++) {
                 JSONObject subject = list.optJSONObject(i);
                 if (subject == null) continue;
-
-                String subjectName = subject.optString("name", "");
+                String name = subject.optString("name", "");
                 int coefficient = subject.optInt("coefficient", 0);
                 boolean optional = subject.optBoolean("optional", false);
 
-                if (subjectName.equals("التكنولوجيا") && !selectedSpecialty.isEmpty()) {
-                    subjectName += " — " + selectedSpecialty;
-                }
+                if (name.equals("التكنولوجيا") && !selectedSpecialty.isEmpty())
+                    name += " — " + selectedSpecialty;
+                if (name.equals("اللغة الأجنبية الثالثة") && !selectedSpecialty.isEmpty())
+                    name = "اللغة " + selectedSpecialty;
 
-                if (subjectName.equals("اللغة الأجنبية الثالثة") && !selectedSpecialty.isEmpty()) {
-                    subjectName = "اللغة " + selectedSpecialty + " (اللغة الأجنبية الثالثة)";
-                }
-
-                String label = "📖 " + subjectName + " | المعامل: " + coefficient;
-                if (optional) label += " (للمعنيين)";
-
-                final String chosenName = subjectName;
+                String label = "📘  " + name + "\nالمعامل: " + coefficient;
+                if (optional) label += "  •  مادة اختيارية";
+                final String chosenName = name;
                 button(label, () -> section(chosenName));
             }
         }
-
-        button("⬅️ اختيار الشعبة", () -> streams());
-        button("🏠 الرئيسية", () -> home());
+        button("⬅️  تغيير الشعبة", () -> streams());
+        button("🏠  الرئيسية", () -> home());
     }
 
     void section(String name) {
-        if (name.contains("العلوم الطبيعية") || name.contains("العلوم الطبيعة")) {
+        if (name.contains("العلوم الطبيعية") || name.contains("علوم الطبيعة والحياة")) {
             scienceUnits();
             return;
         }
         base(name);
-        content.addView(text("هذا القسم قيد إعداد المحتوى الدراسي.",17,Color.DKGRAY));
-        button("⬅️ المواد",()->subjects());
-        button("🏠 الرئيسية",()->home());
+        content.addView(text("هذا القسم سنضيفه في المرحلة القادمة.", 18, ink));
+        content.addView(text("نركز حالياً على التصميم وترتيب التطبيق.", 15, blue));
+        button("⬅️  رجوع للمواد", () -> subjects());
+        button("🏠  الرئيسية", () -> home());
     }
 
     String[] scienceTitles() {
