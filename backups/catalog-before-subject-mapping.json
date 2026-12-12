@@ -1,0 +1,72 @@
+{
+  "app": "باك في جيب",
+  "curriculum_year": "2026-2027",
+  "language": "ar",
+  "streams": [
+    {
+      "id": "science",
+      "name": "علوم تجريبية",
+      "specialties": [],
+      "subjects": []
+    },
+    {
+      "id": "math",
+      "name": "رياضيات",
+      "specialties": [],
+      "subjects": []
+    },
+    {
+      "id": "technical",
+      "name": "تقني رياضي",
+      "specialties": [
+        "هندسة ميكانيكية",
+        "هندسة كهربائية",
+        "هندسة مدنية",
+        "هندسة الطرائق"
+      ],
+      "subjects": []
+    },
+    {
+      "id": "management",
+      "name": "تسيير واقتصاد",
+      "specialties": [],
+      "subjects": []
+    },
+    {
+      "id": "literature",
+      "name": "آداب وفلسفة",
+      "specialties": [],
+      "subjects": []
+    },
+    {
+      "id": "languages",
+      "name": "لغات أجنبية",
+      "specialties": [
+        "لغة إنجليزية",
+        "لغة فرنسية",
+        "لغة ألمانية"
+      ],
+      "subjects": []
+    },
+    {
+      "id": "arts",
+      "name": "فنون",
+      "specialties": [],
+      "subjects": []
+    }
+  ],
+  "content_sections": [
+    "lessons",
+    "summaries",
+    "definitions",
+    "formulas",
+    "exercises",
+    "solutions",
+    "bac_exams",
+    "corrections"
+  ],
+  "verification": {
+    "status": "pending_official_subject_mapping",
+    "note": "يجب مطابقة المواد والتخصصات مع الوثائق الرسمية قبل اعتمادها."
+  }
+}
