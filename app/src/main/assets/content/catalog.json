@@ -7,13 +7,105 @@
       "id": "science",
       "name": "علوم تجريبية",
       "specialties": [],
-      "subjects": []
+      "subjects": [
+        {
+          "name": "علوم الطبيعة والحياة",
+          "coefficient": 6
+        },
+        {
+          "name": "العلوم الفيزيائية",
+          "coefficient": 5
+        },
+        {
+          "name": "الرياضيات",
+          "coefficient": 5
+        },
+        {
+          "name": "اللغة العربية وآدابها",
+          "coefficient": 3
+        },
+        {
+          "name": "اللغة الفرنسية",
+          "coefficient": 2
+        },
+        {
+          "name": "اللغة الإنجليزية",
+          "coefficient": 2
+        },
+        {
+          "name": "العلوم الإسلامية",
+          "coefficient": 2
+        },
+        {
+          "name": "التاريخ والجغرافيا",
+          "coefficient": 2
+        },
+        {
+          "name": "الفلسفة",
+          "coefficient": 2
+        },
+        {
+          "name": "التربية البدنية والرياضية",
+          "coefficient": 1
+        },
+        {
+          "name": "اللغة الأمازيغية (للمعنيين)",
+          "coefficient": 2,
+          "optional": true
+        }
+      ]
     },
     {
       "id": "math",
       "name": "رياضيات",
       "specialties": [],
-      "subjects": []
+      "subjects": [
+        {
+          "name": "الرياضيات",
+          "coefficient": 7
+        },
+        {
+          "name": "العلوم الفيزيائية",
+          "coefficient": 6
+        },
+        {
+          "name": "اللغة العربية وآدابها",
+          "coefficient": 3
+        },
+        {
+          "name": "علوم الطبيعة والحياة",
+          "coefficient": 2
+        },
+        {
+          "name": "اللغة الفرنسية",
+          "coefficient": 2
+        },
+        {
+          "name": "اللغة الإنجليزية",
+          "coefficient": 2
+        },
+        {
+          "name": "العلوم الإسلامية",
+          "coefficient": 2
+        },
+        {
+          "name": "التاريخ والجغرافيا",
+          "coefficient": 2
+        },
+        {
+          "name": "الفلسفة",
+          "coefficient": 2
+        },
+        {
+          "name": "التربية البدنية والرياضية",
+          "coefficient": 1
+        },
+        {
+          "name": "اللغة الأمازيغية (للمعنيين)",
+          "coefficient": 2,
+          "optional": true
+        }
+      ]
     },
     {
       "id": "technical",
@@ -24,35 +116,205 @@
         "هندسة مدنية",
         "هندسة الطرائق"
       ],
-      "subjects": []
+      "subjects": [
+        {
+          "name": "التكنولوجيا",
+          "coefficient": 7
+        },
+        {
+          "name": "الرياضيات",
+          "coefficient": 6
+        },
+        {
+          "name": "العلوم الفيزيائية",
+          "coefficient": 6
+        },
+        {
+          "name": "اللغة العربية وآدابها",
+          "coefficient": 3
+        },
+        {
+          "name": "اللغة الفرنسية",
+          "coefficient": 2
+        },
+        {
+          "name": "اللغة الإنجليزية",
+          "coefficient": 2
+        },
+        {
+          "name": "العلوم الإسلامية",
+          "coefficient": 2
+        },
+        {
+          "name": "التاريخ والجغرافيا",
+          "coefficient": 2
+        },
+        {
+          "name": "الفلسفة",
+          "coefficient": 2
+        },
+        {
+          "name": "التربية البدنية والرياضية",
+          "coefficient": 1
+        },
+        {
+          "name": "اللغة الأمازيغية (للمعنيين)",
+          "coefficient": 2,
+          "optional": true
+        }
+      ]
     },
     {
       "id": "management",
       "name": "تسيير واقتصاد",
       "specialties": [],
-      "subjects": []
+      "subjects": [
+        {
+          "name": "التسيير المحاسبي والمالي",
+          "coefficient": 6
+        },
+        {
+          "name": "الاقتصاد والمناجمنت",
+          "coefficient": 5
+        },
+        {
+          "name": "الرياضيات",
+          "coefficient": 5
+        },
+        {
+          "name": "التاريخ والجغرافيا",
+          "coefficient": 4
+        },
+        {
+          "name": "اللغة العربية وآدابها",
+          "coefficient": 3
+        },
+        {
+          "name": "القانون",
+          "coefficient": 2
+        },
+        {
+          "name": "اللغة الفرنسية",
+          "coefficient": 2
+        },
+        {
+          "name": "اللغة الإنجليزية",
+          "coefficient": 2
+        },
+        {
+          "name": "العلوم الإسلامية",
+          "coefficient": 2
+        },
+        {
+          "name": "الفلسفة",
+          "coefficient": 2
+        },
+        {
+          "name": "التربية البدنية والرياضية",
+          "coefficient": 1
+        },
+        {
+          "name": "اللغة الأمازيغية (للمعنيين)",
+          "coefficient": 2,
+          "optional": true
+        }
+      ]
     },
     {
       "id": "literature",
       "name": "آداب وفلسفة",
       "specialties": [],
-      "subjects": []
+      "subjects": [
+        {
+          "name": "اللغة العربية وآدابها",
+          "coefficient": 6
+        },
+        {
+          "name": "الفلسفة",
+          "coefficient": 6
+        },
+        {
+          "name": "التاريخ والجغرافيا",
+          "coefficient": 4
+        },
+        {
+          "name": "اللغة الفرنسية",
+          "coefficient": 3
+        },
+        {
+          "name": "اللغة الإنجليزية",
+          "coefficient": 3
+        },
+        {
+          "name": "العلوم الإسلامية",
+          "coefficient": 2
+        },
+        {
+          "name": "الرياضيات",
+          "coefficient": 2
+        },
+        {
+          "name": "التربية البدنية والرياضية",
+          "coefficient": 1
+        },
+        {
+          "name": "اللغة الأمازيغية (للمعنيين)",
+          "coefficient": 2,
+          "optional": true
+        }
+      ]
     },
     {
       "id": "languages",
       "name": "لغات أجنبية",
       "specialties": [
-        "لغة إنجليزية",
-        "لغة فرنسية",
-        "لغة ألمانية"
+        "إسبانية",
+        "ألمانية",
+        "إيطالية"
       ],
-      "subjects": []
-    },
-    {
-      "id": "arts",
-      "name": "فنون",
-      "specialties": [],
-      "subjects": []
+      "subjects": [
+        {
+          "name": "اللغة العربية وآدابها",
+          "coefficient": 5
+        },
+        {
+          "name": "اللغة الفرنسية",
+          "coefficient": 5
+        },
+        {
+          "name": "اللغة الإنجليزية",
+          "coefficient": 5
+        },
+        {
+          "name": "اللغة الأجنبية الثالثة",
+          "coefficient": 4
+        },
+        {
+          "name": "التاريخ والجغرافيا",
+          "coefficient": 2
+        },
+        {
+          "name": "الفلسفة",
+          "coefficient": 2
+        },
+        {
+          "name": "العلوم الإسلامية",
+          "coefficient": 2
+        },
+        {
+          "name": "الرياضيات",
+          "coefficient": 2
+        },
+        {
+          "name": "التربية البدنية والرياضية",
+          "coefficient": 1
+        },
+        {
+          "name": "اللغة الأمازيغية (للمعنيين)",
+          "coefficient": 2,
+          "optional": true
+        }
+      ]
     }
   ],
   "content_sections": [
@@ -66,7 +328,7 @@
     "corrections"
   ],
   "verification": {
-    "status": "pending_official_subject_mapping",
-    "note": "يجب مطابقة المواد والتخصصات مع الوثائق الرسمية قبل اعتمادها."
+    "status": "based_on_user_supplied_subject_coefficients",
+    "note": "قوائم المواد والمعاملات أُدخلت حسب البيانات التي قدمها المستخدم، وتحتاج مطابقة نهائية مع الوثائق الرسمية."
   }
 }

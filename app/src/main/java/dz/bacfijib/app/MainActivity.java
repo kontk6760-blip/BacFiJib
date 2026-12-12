@@ -19,6 +19,8 @@ public class MainActivity extends Activity {
     LinearLayout root, content;
     String stream = "اختر الشعبة";
     JSONObject catalog;
+    JSONObject selectedStream;
+    String selectedSpecialty = "";
 
     void loadCatalog() {
         try (InputStream in = getAssets().open("content/catalog.json")) {
@@ -100,6 +102,8 @@ public class MainActivity extends Activity {
                 String name = item.getString("name");
                 button("🎓 " + name, () -> {
                     stream = name;
+                    selectedStream = item;
+                    selectedSpecialty = "";
                     chooseSpecialty(item);
                 });
             }
@@ -121,6 +125,8 @@ public class MainActivity extends Activity {
             String specialty = specialties.optString(i);
             button("📘 " + specialty, () -> {
                 stream = item.optString("name") + " — " + specialty;
+                selectedStream = item;
+                selectedSpecialty = specialty;
                 subjects();
             });
         }
@@ -129,14 +135,47 @@ public class MainActivity extends Activity {
 
     void subjects() {
         base("المواد الدراسية");
-        TextView chosen=text("الشعبة: "+stream,18,blue);
-        content.addView(chosen);
-        String[] names={"اللغة العربية","الرياضيات","العلوم الطبيعية","العلوم الفيزيائية","اللغة الفرنسية","اللغة الإنجليزية","التاريخ والجغرافيا","العلوم الإسلامية","الفلسفة"};
-        for(String n:names) button("📖 "+n,()->section(n));
-        button("⬅️ اختيار الشعبة",()->streams());
-        button("🏠 الرئيسية",()->home());
-    }
+        content.addView(text("الشعبة: " + stream, 18, blue));
 
+        if (selectedStream == null) {
+            content.addView(text("اختر الشعبة أولاً لعرض موادها.", 17, Color.DKGRAY));
+            button("🎓 اختيار الشعبة", () -> streams());
+            button("🏠 الرئيسية", () -> home());
+            return;
+        }
+
+        JSONArray list = selectedStream.optJSONArray("subjects");
+
+        if (list == null || list.length() == 0) {
+            content.addView(text("قائمة المواد غير متوفرة حالياً.", 17, Color.DKGRAY));
+        } else {
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject subject = list.optJSONObject(i);
+                if (subject == null) continue;
+
+                String subjectName = subject.optString("name", "");
+                int coefficient = subject.optInt("coefficient", 0);
+                boolean optional = subject.optBoolean("optional", false);
+
+                if (subjectName.equals("التكنولوجيا") && !selectedSpecialty.isEmpty()) {
+                    subjectName += " — " + selectedSpecialty;
+                }
+
+                if (subjectName.equals("اللغة الأجنبية الثالثة") && !selectedSpecialty.isEmpty()) {
+                    subjectName = "اللغة " + selectedSpecialty + " (اللغة الأجنبية الثالثة)";
+                }
+
+                String label = "📖 " + subjectName + " | المعامل: " + coefficient;
+                if (optional) label += " (للمعنيين)";
+
+                final String chosenName = subjectName;
+                button(label, () -> section(chosenName));
+            }
+        }
+
+        button("⬅️ اختيار الشعبة", () -> streams());
+        button("🏠 الرئيسية", () -> home());
+    }
 
     void section(String name) {
         if (name.contains("العلوم الطبيعية") || name.contains("العلوم الطبيعة")) {
