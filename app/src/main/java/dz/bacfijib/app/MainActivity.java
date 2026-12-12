@@ -2,6 +2,10 @@ package dz.bacfijib.app;
 
 import android.app.Activity;
 import android.os.Bundle;
+import org.json.JSONObject;
+import org.json.JSONArray;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -14,9 +18,22 @@ public class MainActivity extends Activity {
     int bg = Color.rgb(245,248,250), white = Color.WHITE;
     LinearLayout root, content;
     String stream = "اختر الشعبة";
+    JSONObject catalog;
+
+    void loadCatalog() {
+        try (InputStream in = getAssets().open("content/catalog.json")) {
+            byte[] data = new byte[in.available()];
+            int read = in.read(data);
+            catalog = new JSONObject(new String(data, 0, read, StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            catalog = new JSONObject();
+            Toast.makeText(this, "تعذر تحميل قاعدة المحتوى", Toast.LENGTH_LONG).show();
+        }
+    }
 
     public void onCreate(Bundle b) {
         super.onCreate(b);
+        loadCatalog();
         getWindow().setStatusBarColor(navy);
         getWindow().setNavigationBarColor(navy);
         home();
