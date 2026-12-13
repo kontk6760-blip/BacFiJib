@@ -383,14 +383,11 @@ public class MainActivity extends Activity {
     void trainingHome() {
         base("الاختبارات والتدريب");
         hero("تدرّب بذكاء",
-                "واحقق أعلى نقطة في البكالوريا");
+                "وحقق أعلى نقطة في البكالوريا");
 
         card("1. اختبر معلوماتك",
                 "أسئلة اختيار من متعدد QCM حسب المادة والدرس",
-                "📝", () -> trainingPage(
-                        "اختبر معلوماتك",
-                        "تدرّب بأسئلة قصيرة واكتشف مستواك",
-                        "اختيار الشعبة والمادة والدرس، ثم الإجابة عن أسئلة QCM وعرض النتيجة والتصحيح المفصل."));
+                "📝", () -> qcmStart());
 
         card("2. تمارين حسب الدروس",
                 "تمارين من السهل إلى الصعب مع حلول مشروحة",
@@ -408,10 +405,7 @@ public class MainActivity extends Activity {
 
         card("4. سجل التقدم",
                 "تابع نتائجك والمواد التي تحتاج إلى تدريب",
-                "📊", () -> trainingPage(
-                        "سجل التقدم",
-                        "تابع تطور مستواك الدراسي",
-                        "سيعرض عدد الاختبارات المنجزة والنتائج السابقة ونقاط القوة والجوانب التي تحتاج إلى مراجعة."));
+                 "📊", () -> qcmHistory());
 
         heading("نصائح ذهبية", "خطوات بسيطة تساعدك على التقدم");
         card("حل الاختبارات بانتظام",
@@ -424,6 +418,277 @@ public class MainActivity extends Activity {
                 "وزّع وقت المراجعة حسب حاجتك",
                 "✓", () -> {});
         button("العودة إلى الرئيسية", () -> home());
+    }
+
+
+    JSONArray qcmSession = new JSONArray();
+    int qcmIndex = 0;
+    int qcmCorrect = 0;
+    String qcmSubject = "";
+    String qcmLesson = "";
+    boolean qcmLastCorrect = false;
+    boolean qcmAnswered = false;
+
+    JSONArray loadQcmBank() {
+        try {
+            InputStream in = getAssets().open("content/qcm_questions.json");
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int n;
+            while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            in.close();
+            JSONObject data = new JSONObject(
+                new String(out.toByteArray(), StandardCharsets.UTF_8));
+            return data.optJSONArray("questions") == null
+                ? new JSONArray() : data.optJSONArray("questions");
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    void qcmStart() {
+        if (selectedStream == null) {
+            qcmStreams();
+        } else {
+            qcmSubjects();
+        }
+    }
+
+    void qcmStreams() {
+        base("اختيار الشعبة للاختبار");
+        hero("ابدأ اختبارك", "اختر الشعبة التي تدرس فيها");
+        JSONArray list = catalog.optJSONArray("streams");
+        if (list == null) return;
+        for (int i = 0; i < list.length(); i++) {
+            final JSONObject item = list.optJSONObject(i);
+            if (item == null) continue;
+            card(item.optString("name"), "اختيار الشعبة", "🎓", () -> {
+                selectedStream = item;
+                stream = item.optString("name");
+                selectedSpecialty = "";
+                qcmSpecialties(item);
+            });
+        }
+        button("الرئيسية", () -> home());
+    }
+
+    void qcmSpecialties(JSONObject item) {
+        JSONArray specialties = item.optJSONArray("specialties");
+        if (specialties == null || specialties.length() == 0) {
+            qcmSubjects();
+            return;
+        }
+        base("اختيار التخصص");
+        hero("اختر تخصصك", stream);
+        for (int i = 0; i < specialties.length(); i++) {
+            final String specialty = specialties.optString(i);
+            card(specialty, "متابعة إلى المواد", "📘", () -> {
+                selectedSpecialty = specialty;
+                stream = item.optString("name") + " — " + specialty;
+                selectedStream = item;
+                qcmSubjects();
+            });
+        }
+        button("العودة إلى الشعب", () -> qcmStreams());
+    }
+
+    String qcmSubjectName(JSONObject subject) {
+        String name = subject.optString("name", "");
+        if (name.equals("التكنولوجيا") && !selectedSpecialty.isEmpty())
+            name += " — " + selectedSpecialty;
+        if (name.equals("اللغة الأجنبية الثالثة") && !selectedSpecialty.isEmpty())
+            name = "اللغة " + selectedSpecialty;
+        return name;
+    }
+
+    void qcmSubjects() {
+        base("مواد اختبار QCM");
+        hero("اختر المادة", stream);
+        JSONArray list = selectedStream == null ? null :
+            selectedStream.optJSONArray("subjects");
+        if (list == null) {
+            content.addView(label("قائمة المواد غير متوفرة", 15, ink, Gravity.CENTER));
+        } else {
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject item = list.optJSONObject(i);
+                if (item == null) continue;
+                String name = qcmSubjectName(item);
+                if (item.optBoolean("optional", false)) name += " (اختيارية)";
+                final String chosen = name;
+                card(chosen, "المعامل: " + item.optInt("coefficient", 0),
+                    "📝", () -> qcmLessons(chosen));
+            }
+        }
+        button("تغيير الشعبة", () -> qcmStreams());
+        button("العودة إلى التدريب", () -> trainingHome());
+    }
+
+    void qcmLessons(String subject) {
+        qcmSubject = subject;
+        base("دروس الاختبار");
+        hero(subject, "اختر الدرس الذي تريد التدرب فيه");
+        JSONArray bank = loadQcmBank();
+        java.util.LinkedHashSet<String> lessons = new java.util.LinkedHashSet<>();
+        String streamId = selectedStream == null ? "" :
+            selectedStream.optString("id", "");
+        for (int i = 0; i < bank.length(); i++) {
+            JSONObject q = bank.optJSONObject(i);
+            if (q == null) continue;
+            if (streamId.equals(q.optString("streamId")) &&
+                subject.equals(q.optString("subject"))) {
+                String lesson = q.optString("lesson", "عام");
+                if (!lesson.trim().isEmpty()) lessons.add(lesson);
+            }
+        }
+        if (lessons.isEmpty()) {
+            card("بنك الأسئلة قيد الإثراء",
+                "لم نضف أسئلة مراجَعة لهذه المادة بعد. ستظهر الدروس هنا عند إضافتها.",
+                "📚", () -> {});
+        } else {
+            card("كل دروس المادة", "اختبار شامل للأسئلة المتاحة", "📝",
+                () -> qcmBegin(subject, ""));
+            for (String lesson : lessons) {
+                card(lesson, "ابدأ اختبار هذا الدرس", "📖",
+                    () -> qcmBegin(subject, lesson));
+            }
+        }
+        button("العودة إلى المواد", () -> qcmSubjects());
+        button("الرئيسية", () -> home());
+    }
+
+    void qcmBegin(String subject, String lesson) {
+        qcmSubject = subject;
+        qcmLesson = lesson;
+        qcmSession = new JSONArray();
+        qcmIndex = 0;
+        qcmCorrect = 0;
+        String streamId = selectedStream == null ? "" :
+            selectedStream.optString("id", "");
+        JSONArray bank = loadQcmBank();
+        for (int i = 0; i < bank.length(); i++) {
+            JSONObject q = bank.optJSONObject(i);
+            if (q == null) continue;
+            if (streamId.equals(q.optString("streamId")) &&
+                subject.equals(q.optString("subject")) &&
+                (lesson.isEmpty() || lesson.equals(q.optString("lesson")))) {
+                qcmSession.put(q);
+            }
+        }
+        if (qcmSession.length() == 0) {
+            qcmLessons(subject);
+            return;
+        }
+        qcmQuestion();
+    }
+
+    void qcmQuestion() {
+        qcmAnswered = false;
+        if (qcmIndex >= qcmSession.length()) {
+            qcmResult();
+            return;
+        }
+        JSONObject q = qcmSession.optJSONObject(qcmIndex);
+        if (q == null) {
+            qcmIndex++;
+            qcmQuestion();
+            return;
+        }
+        base("اختبار QCM");
+        hero(qcmSubject, "السؤال " + (qcmIndex + 1) +
+            " من " + qcmSession.length());
+        heading(q.optString("lesson", qcmLesson), "اقرأ السؤال جيداً ثم اختر إجابة واحدة");
+        TextView question = label(q.optString("question"), 18, ink,
+            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        question.setPadding(16, 20, 16, 20);
+        question.setBackground(bg(navy2, 18));
+        content.addView(question);
+        JSONArray options = q.optJSONArray("options");
+        if (options == null || options.length() < 2) {
+            card("سؤال غير مكتمل", "سيتم تجاوزه بعد مراجعة بنك الأسئلة.", "⚠️", () -> {
+                qcmIndex++;
+                qcmQuestion();
+            });
+            return;
+        }
+        for (int i = 0; i < options.length(); i++) {
+            final int selected = i;
+            card("الخيار " + (i + 1), options.optString(i), "◉",
+                () -> qcmAnswer(selected));
+        }
+    }
+
+    void qcmAnswer(int selected) {
+        if (qcmAnswered) return;
+        JSONObject q = qcmSession.optJSONObject(qcmIndex);
+        if (q == null) return;
+        qcmAnswered = true;
+        qcmLastCorrect = selected == q.optInt("answer", -1);
+        if (qcmLastCorrect) qcmCorrect++;
+        qcmFeedback(q);
+    }
+
+    void qcmFeedback(JSONObject q) {
+        base("تصحيح الإجابة");
+        hero(qcmLastCorrect ? "إجابة صحيحة ✓" : "إجابة غير صحيحة",
+            "السؤال " + (qcmIndex + 1) + " من " + qcmSession.length());
+        JSONArray options = q.optJSONArray("options");
+        int answer = q.optInt("answer", -1);
+        if (options != null && answer >= 0 && answer < options.length()) {
+            card("الإجابة الصحيحة", options.optString(answer), "✓", () -> {});
+        }
+        heading("التفسير", null);
+        TextView explanation = label(
+            q.optString("explanation", "لا يوجد تفسير مضاف لهذا السؤال."),
+            15, ink, Gravity.RIGHT);
+        explanation.setPadding(14, 14, 14, 14);
+        explanation.setBackground(bg(navy2, 16));
+        content.addView(explanation);
+        button("السؤال التالي", () -> {
+            qcmIndex++;
+            qcmQuestion();
+        });
+    }
+
+    void qcmResult() {
+        int total = qcmSession.length();
+        double mark = total == 0 ? 0 : (qcmCorrect * 20.0 / total);
+        String result = String.format(java.util.Locale.US, "%.2f", mark);
+        String record = stream + " | " + qcmSubject + " | " +
+            (qcmLesson.isEmpty() ? "كل الدروس" : qcmLesson) +
+            " | " + qcmCorrect + "/" + total + " | " + result + "/20";
+        android.content.SharedPreferences prefs =
+            getSharedPreferences("qcm_progress", MODE_PRIVATE);
+        String old = prefs.getString("history", "");
+        prefs.edit().putString("history",
+            record + (old.isEmpty() ? "" : "\n" + old)).apply();
+
+        base("نتيجة الاختبار");
+        hero("أحسنت، انتهى الاختبار", qcmSubject);
+        card("علامتك", result + " / 20", "🏆", () -> {});
+        card("الإجابات الصحيحة", qcmCorrect + " من " + total, "✓", () -> {});
+        card("الإجابات الخاطئة", (total - qcmCorrect) + " من " + total,
+            "✦", () -> {});
+        button("إعادة الاختبار", () -> qcmBegin(qcmSubject, qcmLesson));
+        button("اختيار مادة أخرى", () -> qcmSubjects());
+        button("سجل التقدم", () -> qcmHistory());
+        button("الرئيسية", () -> home());
+    }
+
+    void qcmHistory() {
+        base("سجل التقدم");
+        hero("نتائج اختباراتك", "تُحفظ النتائج على هذا الجهاز");
+        String history = getSharedPreferences("qcm_progress", MODE_PRIVATE)
+            .getString("history", "");
+        if (history.isEmpty()) {
+            card("لا توجد نتائج بعد",
+                "أكمل اختبار QCM لتظهر نتيجتك هنا.", "📊", () -> {});
+        } else {
+            for (String line : history.split("\n")) {
+                card(line, "نتيجة اختبار محفوظة", "📊", () -> {});
+            }
+        }
+        button("اختبر معلوماتك", () -> qcmStart());
+        button("العودة إلى التدريب", () -> trainingHome());
     }
 
     void trainingPage(String title, String subtitle, String detail) {
