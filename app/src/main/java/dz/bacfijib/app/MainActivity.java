@@ -2,6 +2,7 @@ package dz.bacfijib.app;
 
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.database.Cursor;
 import android.content.Context;
 import android.net.Uri;
 import android.content.Intent;
@@ -271,6 +272,9 @@ public class MainActivity extends Activity {
         card("مواضيع البكالوريا",
                 "مواضيع البكالوريا من 2008 إلى 2026 مع التحميل والحفظ",
                 "📂", () -> archiveHome());
+        card("ملفاتي المحمّلة",
+                "عرض الملفات وحالة تحميلها وفتح PDF مباشرة",
+                "📥", () -> downloadsHome());
 
         TextView foot = label("بالتنظيم والمثابرة تصنع نجاحك ✦",
                 13, gold, Gravity.CENTER);
@@ -566,6 +570,75 @@ public class MainActivity extends Activity {
         }
     }
 
+
+
+    void downloadsHome() {
+        base("ملفاتي المحمّلة");
+        hero("أرشيفك على الهاتف", "حالة المواضيع والتصحيحات المحمّلة");
+        button("تحديث القائمة", () -> downloadsHome());
+
+        android.content.SharedPreferences prefs =
+            getSharedPreferences("bac_archive_downloads", MODE_PRIVATE);
+        java.util.Map<String, ?> saved = prefs.getAll();
+        DownloadManager manager =
+            (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        int shown = 0;
+
+        for (String key : saved.keySet()) {
+            Object value = saved.get(key);
+            if (!key.startsWith("bac_") || !(value instanceof Number)) continue;
+
+            long id = ((Number) value).longValue();
+            int status = -1;
+            String title = key.replace("bac_", "").replace("_", " • ");
+
+            try (Cursor cursor = manager.query(
+                    new DownloadManager.Query().setFilterById(id))) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    status = cursor.getInt(cursor.getColumnIndexOrThrow(
+                        DownloadManager.COLUMN_STATUS));
+                    String t = cursor.getString(cursor.getColumnIndexOrThrow(
+                        DownloadManager.COLUMN_TITLE));
+                    if (t != null && !t.isEmpty()) title = t;
+                }
+            } catch (Exception ignored) {}
+
+            final String savedKey = key;
+            final int savedStatus = status;
+            final String state;
+
+            if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                state = "مكتمل • اضغط لفتح PDF";
+            } else if (status == DownloadManager.STATUS_RUNNING) {
+                state = "جارٍ التحميل";
+            } else if (status == DownloadManager.STATUS_PENDING ||
+                       status == DownloadManager.STATUS_PAUSED) {
+                state = "في الانتظار أو متوقف مؤقتاً";
+            } else if (status == DownloadManager.STATUS_FAILED) {
+                state = "فشل التحميل";
+            } else {
+                state = "الملف غير موجود في سجل التنزيلات";
+            }
+
+            card(title, state, status == DownloadManager.STATUS_SUCCESSFUL
+                    ? "✅" : status == DownloadManager.STATUS_FAILED ? "⚠️" : "📥",
+                () -> {
+                    if (savedStatus == DownloadManager.STATUS_SUCCESSFUL) {
+                        openArchivePdf(savedKey);
+                    } else {
+                        Toast.makeText(this, state, Toast.LENGTH_LONG).show();
+                    }
+                });
+            shown++;
+        }
+
+        if (shown == 0) {
+            card("لا توجد ملفات مسجلة",
+                 "حمّل ملفات من قسم مواضيع البكالوريا أولاً",
+                 "📂", () -> archiveHome());
+        }
+        button("الرئيسية", () -> home());
+    }
 
     String[] scienceTitles() {
         return new String[]{
