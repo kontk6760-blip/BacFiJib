@@ -437,7 +437,68 @@ public class MainActivity extends Activity {
                     () -> archiveSubject(selected, year, chosenStream));
             }
         }
+        if (subjects != null) {
+            final JSONArray batch = subjects;
+            button("تحميل جميع مواضيع وتصحيحات " + year + " دفعة واحدة",
+                () -> confirmDownloadAll(batch, year));
+        }
         button("السنوات", () -> archiveYears(chosenStream));
+    }
+
+    void confirmDownloadAll(JSONArray subjects, int year) {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("تحميل أرشيف سنة " + year)
+            .setMessage("سيتم تحميل جميع المواضيع والتصحيحات المتاحة. قد يستهلك ذلك الإنترنت ومساحة التخزين. هل تريد المتابعة؟")
+            .setNegativeButton("إلغاء", (d, w) -> d.dismiss())
+            .setPositiveButton("تحميل الكل", (d, w) -> downloadAllYear(subjects, year))
+            .show();
+    }
+
+    void downloadAllYear(JSONArray subjects, int year) {
+        try {
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            android.content.SharedPreferences.Editor editor =
+                getSharedPreferences("bac_archive_downloads", MODE_PRIVATE).edit();
+            int queued = 0;
+            int unavailable = 0;
+
+            for (int i = 0; i < subjects.length(); i++) {
+                JSONObject subject = subjects.optJSONObject(i);
+                if (subject == null) continue;
+                String name = subject.optString("name", "subject");
+
+                for (String kind : new String[]{"topic", "correction"}) {
+                    String url = subject.optString(kind + "_pdf", "");
+                    if (!subject.optBoolean(kind + "_pdf_valid", false) || url.isEmpty()) {
+                        unavailable++;
+                        continue;
+                    }
+
+                    String key = "bac_" + year + "_" + name + "_" + kind;
+                    String fileName = "BAC_" + year + "_" + i + "_" + kind + ".pdf";
+                    DownloadManager.Request request =
+                        new DownloadManager.Request(Uri.parse(url));
+                    request.setTitle("باك في جيب - " + name);
+                    request.setDescription("أرشيف البكالوريا " + year);
+                    request.setMimeType("application/pdf");
+                    request.setNotificationVisibility(
+                        DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    request.setDestinationInExternalPublicDir(
+                        Environment.DIRECTORY_DOWNLOADS, fileName);
+
+                    long id = manager.enqueue(request);
+                    editor.putLong(key, id);
+                    queued++;
+                }
+            }
+
+            editor.apply();
+            Toast.makeText(this,
+                "بدأ تحميل " + queued + " ملف. غير المتاح: " + unavailable,
+                Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذر بدء التحميل الجماعي", Toast.LENGTH_LONG).show();
+        }
     }
 
     void archiveSubject(JSONObject subject, int year, String chosenStream) {
