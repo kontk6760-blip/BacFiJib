@@ -1,6 +1,11 @@
 package dz.bacfijib.app;
 
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.Context;
+import android.net.Uri;
+import android.content.Intent;
+import android.os.Environment;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -24,6 +29,7 @@ public class MainActivity extends Activity {
     LinearLayout root, content;
     String stream = "اختر الشعبة";
     JSONObject catalog, selectedStream;
+    JSONArray bacArchive = new JSONArray();
     String selectedSpecialty = "";
 
     void loadCatalog() {
@@ -37,9 +43,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    void loadArchive() {
+        try (InputStream in = getAssets().open("content/bac_archive_verified.json")) {
+            byte[] data = new byte[in.available()];
+            int read = in.read(data);
+            bacArchive = new JSONArray(new String(data, 0, read, StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            bacArchive = new JSONArray();
+            Toast.makeText(this, "تعذر تحميل أرشيف البكالوريا", Toast.LENGTH_LONG).show();
+        }
+    }
+
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         loadCatalog();
+        loadArchive();
         getWindow().setStatusBarColor(navy);
         getWindow().setNavigationBarColor(navy);
         home();
@@ -251,8 +269,8 @@ public class MainActivity extends Activity {
                 "✍", () -> section("الاختبارات"));
 
         card("مواضيع البكالوريا",
-                "مواضيع السنوات السابقة قيد الإضافة",
-                "📂", () -> section("مواضيع البكالوريا"));
+                "مواضيع البكالوريا من 2008 إلى 2026 مع التحميل والحفظ",
+                "📂", () -> archiveHome());
 
         TextView foot = label("بالتنظيم والمثابرة تصنع نجاحك ✦",
                 13, gold, Gravity.CENTER);
@@ -356,6 +374,137 @@ public class MainActivity extends Activity {
         button("العودة إلى المواد", () -> subjects());
         button("الرئيسية", () -> home());
     }
+
+    void archiveHome() {
+        base("مواضيع البكالوريا");
+        hero("أرشيف البكالوريا", "اختر الشعبة لعرض المواضيع والتصحيحات من 2008 إلى 2026");
+        String[] names = {"علوم تجريبية", "رياضيات", "تقني رياضي", "تسيير واقتصاد", "آداب وفلسفة", "لغات أجنبية"};
+        String[] icons = {"🧬", "📐", "⚙️", "📊", "📚", "🌍"};
+        for (int i = 0; i < names.length; i++) {
+            final String selected = names[i];
+            card(selected, "مواضيع البكالوريا حسب السنوات", icons[i], () -> archiveYears(selected));
+        }
+        button("الرئيسية", () -> home());
+    }
+
+    void archiveYears(String chosenStream) {
+        base("سنوات البكالوريا");
+        hero(chosenStream, "اختر السنة من 2008 إلى 2026");
+        for (int year = 2008; year <= 2026; year++) {
+            final int selectedYear = year;
+            boolean found = false;
+            for (int i = 0; i < bacArchive.length(); i++) {
+                JSONObject item = bacArchive.optJSONObject(i);
+                if (item != null && item.optInt("year") == year &&
+                    chosenStream.equals(item.optString("stream"))) {
+                    found = true;
+                    break;
+                }
+            }
+            if (found) {
+                card("بكالوريا " + year, "عرض مواضيع وتصحيحات هذه السنة", "📅",
+                    () -> archiveSubjects(selectedYear, chosenStream));
+            }
+        }
+        button("العودة إلى الشعب", () -> archiveHome());
+    }
+
+    void archiveSubjects(int year, String chosenStream) {
+        JSONObject record = null;
+        for (int i = 0; i < bacArchive.length(); i++) {
+            JSONObject item = bacArchive.optJSONObject(i);
+            if (item != null && item.optInt("year") == year &&
+                chosenStream.equals(item.optString("stream"))) {
+                record = item;
+                break;
+            }
+        }
+        base("مواد " + year);
+        hero("بكالوريا " + year, chosenStream);
+        if (record == null) {
+            card("الأرشيف غير متاح", "لم نعثر على بيانات هذه السنة", "!", () -> {});
+            button("رجوع", () -> archiveYears(chosenStream));
+            return;
+        }
+        JSONArray subjects = record.optJSONArray("subjects");
+        if (subjects != null) {
+            for (int i = 0; i < subjects.length(); i++) {
+                JSONObject subject = subjects.optJSONObject(i);
+                if (subject == null) continue;
+                final JSONObject selected = subject;
+                card(subject.optString("name", "مادة"),
+                    "عرض الموضوع والتصحيح والتحميل", "📄",
+                    () -> archiveSubject(selected, year, chosenStream));
+            }
+        }
+        button("السنوات", () -> archiveYears(chosenStream));
+    }
+
+    void archiveSubject(JSONObject subject, int year, String chosenStream) {
+        String name = subject.optString("name", "المادة");
+        base(name);
+        hero("بكالوريا " + year, chosenStream);
+        heading("الموضوع", null);
+        archivePdfButton(subject, "topic", year, "الموضوع");
+        heading("التصحيح النموذجي", null);
+        archivePdfButton(subject, "correction", year, "التصحيح");
+        button("العودة إلى المواد", () -> archiveSubjects(year, chosenStream));
+    }
+
+    void archivePdfButton(JSONObject subject, String kind, int year, String title) {
+        boolean valid = subject.optBoolean(kind + "_pdf_valid", false);
+        String url = subject.optString(kind + "_pdf", "");
+        if (!valid || url.isEmpty()) {
+            card(title + " غير متاح حالياً",
+                "لم يتم التحقق من ملف PDF لهذا الجزء", "⚠️", () -> {});
+            return;
+        }
+        String key = "bac_" + year + "_" + subject.optString("name") + "_" + kind;
+        button("تحميل " + title + " PDF", () -> downloadArchivePdf(url, key, year, title));
+        button("فتح " + title + " المحمّل", () -> openArchivePdf(key));
+    }
+
+    void downloadArchivePdf(String url, String key, int year, String title) {
+        try {
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            String fileName = "BAC_" + year + "_" + title + "_" + System.currentTimeMillis() + ".pdf";
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+            request.setTitle("باك في جيب - " + title + " " + year);
+            request.setDescription("جارٍ تحميل ملف البكالوريا");
+            request.setMimeType("application/pdf");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+            long id = manager.enqueue(request);
+            getSharedPreferences("bac_archive_downloads", MODE_PRIVATE)
+                .edit().putLong(key, id).apply();
+            Toast.makeText(this, "بدأ التحميل. ستجد الملف في مجلد Download", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذر بدء التحميل، تحقق من اتصال الإنترنت", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    void openArchivePdf(String key) {
+        try {
+            long id = getSharedPreferences("bac_archive_downloads", MODE_PRIVATE).getLong(key, -1);
+            if (id == -1) {
+                Toast.makeText(this, "حمّل الملف أولاً", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            Uri uri = manager.getUriForDownloadedFile(id);
+            if (uri == null) {
+                Toast.makeText(this, "التحميل لم يكتمل بعد", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/pdf");
+            intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "لم نجد تطبيقاً لفتح PDF أو لم يكتمل التحميل", Toast.LENGTH_LONG).show();
+        }
+    }
+
 
     String[] scienceTitles() {
         return new String[]{
