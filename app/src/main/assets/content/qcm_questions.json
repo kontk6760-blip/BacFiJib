@@ -2206,6 +2206,36 @@
       ],
       "answer": 1,
       "explanation": "ⵣ هو حرف يرمز إلى الصوت z."
+    },
+    {
+      "id": "physics_technical_2026_rl_001",
+      "streamId": "technical",
+      "subject": "العلوم الفيزيائية",
+      "lesson": "استجابة دارة RL",
+      "question": "في دارة RL، ما العلاقة بين زمن الاستجابة tf والثابت الزمني τ عندما تبلغ شدة التيار 99% من قيمتها النهائية؟",
+      "options": [
+        "tf = τ",
+        "tf = 2τ",
+        "tf = 5τ",
+        "tf = 10τ"
+      ],
+      "answer": 2,
+      "explanation": "التصحيح النموذجي يثبت أن زمن الاستجابة الموافق لبلوغ 99% من شدة التيار النهائية هو تقريباً 5τ."
+    },
+    {
+      "id": "german_2026_wagner_001",
+      "streamId": "languages",
+      "subject": "اللغة ألمانية",
+      "lesson": "ألمانية — Textverständnis – Richard Wagner",
+      "question": "Was ist richtig? Richard Wagner hinterließ wenige Werke.",
+      "options": [
+        "Richtig",
+        "Falsch",
+        "Nicht erwähnt",
+        "Beide Antworten sind richtig"
+      ],
+      "answer": 1,
+      "explanation": "Die Aussage ist falsch. Im Text steht: Er hinterließ viele Werke."
     }
   ]
 }
