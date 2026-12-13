@@ -431,6 +431,7 @@ public class MainActivity extends Activity {
     boolean mockMode = false;
     int[] mockAnswers = new int[0];
     long mockTimeLeft = 600000L;
+    int mockDurationMinutes = 60;
     android.os.CountDownTimer mockTimer;
     TextView mockTimerLabel;
 
@@ -448,6 +449,64 @@ public class MainActivity extends Activity {
         qcmStart();
     }
 
+    void mockDurationPage() {
+        stopMockTimer();
+        base("ضبط وقت المحاكاة");
+        hero("محاكاة البكالوريا",
+            "اكتب المدة التي تريدها بالدقائق ثم ابدأ الاختبار");
+
+        content.addView(label("مدة الاختبار بالدقائق", 17, ink,
+            Gravity.RIGHT));
+
+        EditText durationInput = new EditText(this);
+        durationInput.setSingleLine(true);
+        durationInput.setInputType(
+            android.text.InputType.TYPE_CLASS_NUMBER);
+        durationInput.setHint("مثال: 60");
+        durationInput.setTextColor(white);
+        durationInput.setHintTextColor(muted);
+        durationInput.setTextSize(20);
+        durationInput.setGravity(Gravity.CENTER);
+        durationInput.setPadding(18, 14, 18, 14);
+        durationInput.setBackground(bg(navy2, 16));
+        content.addView(durationInput,
+            new LinearLayout.LayoutParams(-1, -2));
+
+        card("ملاحظة",
+            "يمكنك اختيار أي مدة من دقيقة واحدة إلى 600 دقيقة. لن يبدأ الوقت حتى تضغط على زر البداية.",
+            "⏱️", () -> {});
+
+        button("ابدأ الاختبار", () -> {
+            String value = durationInput.getText().toString().trim();
+            if (value.isEmpty()) {
+                Toast.makeText(this, "اكتب مدة الاختبار أولاً",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                int minutes = Integer.parseInt(value);
+                if (minutes < 1 || minutes > 600) {
+                    Toast.makeText(this,
+                        "اختر مدة بين 1 و600 دقيقة",
+                        Toast.LENGTH_LONG).show();
+                    return;
+                }
+                mockDurationMinutes = minutes;
+                mockTimeLeft = minutes * 60000L;
+                qcmIndex = 0;
+                qcmCorrect = 0;
+                java.util.Arrays.fill(mockAnswers, -1);
+                qcmQuestion();
+                startMockTimer();
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "المدة المدخلة غير صحيحة",
+                    Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        button("العودة إلى الدروس", () -> qcmLessons(qcmSubject));
+    }
+
     void stopMockTimer() {
         if (mockTimer != null) {
             mockTimer.cancel();
@@ -457,7 +516,7 @@ public class MainActivity extends Activity {
 
     void startMockTimer() {
         stopMockTimer();
-        mockTimeLeft = 600000L;
+        mockTimeLeft = mockDurationMinutes * 60000L;
         mockTimer = new android.os.CountDownTimer(mockTimeLeft, 1000L) {
             @Override public void onTick(long millisUntilFinished) {
                 mockTimeLeft = millisUntilFinished;
@@ -653,8 +712,11 @@ public class MainActivity extends Activity {
         }
         mockAnswers = new int[qcmSession.length()];
         java.util.Arrays.fill(mockAnswers, -1);
+        if (mockMode) {
+            mockDurationPage();
+            return;
+        }
         qcmQuestion();
-        if (mockMode) startMockTimer();
     }
 
     void qcmQuestion() {
