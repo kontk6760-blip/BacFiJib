@@ -574,70 +574,100 @@ public class MainActivity extends Activity {
 
     void downloadsHome() {
         base("ملفاتي المحمّلة");
-        hero("أرشيفك على الهاتف", "حالة المواضيع والتصحيحات المحمّلة");
+        hero("أرشيفك على الهاتف", "الملفات التي حمّلتها من باك في جيب");
         button("تحديث القائمة", () -> downloadsHome());
 
-        android.content.SharedPreferences prefs =
-            getSharedPreferences("bac_archive_downloads", MODE_PRIVATE);
-        java.util.Map<String, ?> saved = prefs.getAll();
         DownloadManager manager =
             (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
         int shown = 0;
 
-        for (String key : saved.keySet()) {
-            Object value = saved.get(key);
-            if (!key.startsWith("bac_") || !(value instanceof Number)) continue;
-
-            long id = ((Number) value).longValue();
-            int status = -1;
-            String title = key.replace("bac_", "").replace("_", " • ");
-
-            try (Cursor cursor = manager.query(
-                    new DownloadManager.Query().setFilterById(id))) {
-                if (cursor != null && cursor.moveToFirst()) {
-                    status = cursor.getInt(cursor.getColumnIndexOrThrow(
-                        DownloadManager.COLUMN_STATUS));
-                    String t = cursor.getString(cursor.getColumnIndexOrThrow(
+        try (Cursor cursor = manager.query(new DownloadManager.Query())) {
+            if (cursor != null && cursor.moveToFirst()) {
+                do {
+                    long id = cursor.getLong(cursor.getColumnIndexOrThrow(
+                        DownloadManager.COLUMN_ID));
+                    String title = cursor.getString(cursor.getColumnIndexOrThrow(
                         DownloadManager.COLUMN_TITLE));
-                    if (t != null && !t.isEmpty()) title = t;
-                }
-            } catch (Exception ignored) {}
+                    String description = cursor.getString(cursor.getColumnIndexOrThrow(
+                        DownloadManager.COLUMN_DESCRIPTION));
 
-            final String savedKey = key;
-            final int savedStatus = status;
-            final String state;
+                    boolean isBacFile =
+                        (title != null && title.contains("باك في جيب")) ||
+                        (description != null &&
+                         (description.contains("أرشيف البكالوريا") ||
+                          description.contains("تحميل ملف البكالوريا")));
 
-            if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                state = "مكتمل • اضغط لفتح PDF";
-            } else if (status == DownloadManager.STATUS_RUNNING) {
-                state = "جارٍ التحميل";
-            } else if (status == DownloadManager.STATUS_PENDING ||
-                       status == DownloadManager.STATUS_PAUSED) {
-                state = "في الانتظار أو متوقف مؤقتاً";
-            } else if (status == DownloadManager.STATUS_FAILED) {
-                state = "فشل التحميل";
-            } else {
-                state = "الملف غير موجود في سجل التنزيلات";
-            }
+                    if (!isBacFile) continue;
 
-            card(title, state, status == DownloadManager.STATUS_SUCCESSFUL
-                    ? "✅" : status == DownloadManager.STATUS_FAILED ? "⚠️" : "📥",
-                () -> {
-                    if (savedStatus == DownloadManager.STATUS_SUCCESSFUL) {
-                        openArchivePdf(savedKey);
+                    int status = cursor.getInt(cursor.getColumnIndexOrThrow(
+                        DownloadManager.COLUMN_STATUS));
+
+                    String state;
+                    String emoji;
+
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        state = "مكتمل • اضغط لفتح PDF";
+                        emoji = "✅";
+                    } else if (status == DownloadManager.STATUS_RUNNING) {
+                        state = "جارٍ التحميل";
+                        emoji = "📥";
+                    } else if (status == DownloadManager.STATUS_PENDING ||
+                               status == DownloadManager.STATUS_PAUSED) {
+                        state = "في الانتظار أو متوقف مؤقتاً";
+                        emoji = "⏳";
                     } else {
-                        Toast.makeText(this, state, Toast.LENGTH_LONG).show();
+                        state = "فشل التحميل";
+                        emoji = "⚠️";
                     }
-                });
-            shown++;
+
+                    final long downloadId = id;
+                    final int downloadStatus = status;
+                    String displayTitle = title == null || title.isEmpty()
+                        ? "ملف بكالوريا" : title;
+
+                    card(displayTitle, state, emoji, () -> {
+                        if (downloadStatus == DownloadManager.STATUS_SUCCESSFUL) {
+                            openArchivePdfById(downloadId);
+                        } else {
+                            Toast.makeText(this, state, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                    shown++;
+                } while (cursor.moveToNext());
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذر قراءة سجل التنزيلات", Toast.LENGTH_LONG).show();
         }
 
         if (shown == 0) {
-            card("لا توجد ملفات مسجلة",
-                 "حمّل ملفات من قسم مواضيع البكالوريا أولاً",
+            card("لا توجد ملفات ظاهرة",
+                 "إذا كانت الملفات في تطبيق التنزيلات، حدّث القائمة أو تحقق من سجل التحميل.",
                  "📂", () -> archiveHome());
         }
+
         button("الرئيسية", () -> home());
+    }
+
+    void openArchivePdfById(long id) {
+        try {
+            DownloadManager manager =
+                (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            Uri uri = manager.getUriForDownloadedFile(id);
+
+            if (uri == null) {
+                Toast.makeText(this, "التحميل لم يكتمل بعد",
+                    Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/pdf");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذر فتح الملف PDF",
+                Toast.LENGTH_LONG).show();
+        }
     }
 
     String[] scienceTitles() {
