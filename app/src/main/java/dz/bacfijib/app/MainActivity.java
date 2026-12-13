@@ -141,10 +141,10 @@ public class MainActivity extends Activity {
 
         String[] labels = {"⌂\\nالرئيسية", "▦\\nالشعب", "☆\\nالمفضلة", "ⓘ\\nحول"};
         Runnable[] actions = {
-            () -> home(),
-            () -> streams(),
-            () -> section("المفضلة"),
-            () -> section("حول التطبيق")
+            () -> { stopMockTimer(); home(); },
+            () -> { stopMockTimer(); streams(); },
+            () -> { stopMockTimer(); section("المفضلة"); },
+            () -> { stopMockTimer(); section("حول التطبيق"); }
         };
 
         for (int i = 0; i < labels.length; i++) {
@@ -387,21 +387,19 @@ public class MainActivity extends Activity {
 
         card("1. اختبر معلوماتك",
                 "أسئلة اختيار من متعدد QCM حسب المادة والدرس",
-                "📝", () -> qcmStart());
+                "📝", () -> {
+                    exerciseMode = false;
+                    mockMode = false;
+                    qcmStart();
+                });
 
         card("2. تمارين حسب الدروس",
-                "تمارين من السهل إلى الصعب مع حلول مشروحة",
-                "📚", () -> trainingPage(
-                        "تمارين حسب الدروس",
-                        "تدرّج في التدريب خطوة بخطوة",
-                        "اختيار المادة والدرس ومستوى الصعوبة، ثم حل التمارين ومراجعة الحلول المشروحة."));
+                "حل الأسئلة مع التصحيح والتفسير بعد كل إجابة",
+                "📚", () -> exerciseStart());
 
-        card("3. محاكاة البكالوريا",
-                "اختبار بوقت محدد وعلامة في النهاية",
-                "⏱️", () -> trainingPage(
-                        "محاكاة البكالوريا",
-                        "جرّب أجواء الامتحان الرسمي",
-                        "اختيار المادة والمدة، إنجاز الاختبار في الوقت المحدد، ثم عرض العلامة والتصحيح."));
+        card("3. محاكاة البكالوريا التدريبية",
+                "اختبار بمدة 10 دقائق وعلامة في النهاية",
+                "⏱️", () -> mockStart());
 
         card("4. سجل التقدم",
                 "تابع نتائجك والمواد التي تحتاج إلى تدريب",
@@ -428,6 +426,58 @@ public class MainActivity extends Activity {
     String qcmLesson = "";
     boolean qcmLastCorrect = false;
     boolean qcmAnswered = false;
+
+    boolean exerciseMode = false;
+    boolean mockMode = false;
+    int[] mockAnswers = new int[0];
+    long mockTimeLeft = 600000L;
+    android.os.CountDownTimer mockTimer;
+    TextView mockTimerLabel;
+
+    void exerciseStart() {
+        stopMockTimer();
+        exerciseMode = true;
+        mockMode = false;
+        qcmStart();
+    }
+
+    void mockStart() {
+        stopMockTimer();
+        exerciseMode = false;
+        mockMode = true;
+        qcmStart();
+    }
+
+    void stopMockTimer() {
+        if (mockTimer != null) {
+            mockTimer.cancel();
+            mockTimer = null;
+        }
+    }
+
+    void startMockTimer() {
+        stopMockTimer();
+        mockTimeLeft = 600000L;
+        mockTimer = new android.os.CountDownTimer(mockTimeLeft, 1000L) {
+            @Override public void onTick(long millisUntilFinished) {
+                mockTimeLeft = millisUntilFinished;
+                if (mockTimerLabel != null) {
+                    long seconds = millisUntilFinished / 1000L;
+                    mockTimerLabel.setText(String.format(
+                        java.util.Locale.US,
+                        "الوقت المتبقي: %02d:%02d",
+                        seconds / 60, seconds % 60
+                    ));
+                }
+            }
+
+            @Override public void onFinish() {
+                mockTimeLeft = 0;
+                mockTimer = null;
+                qcmResult();
+            }
+        }.start();
+    }
 
     JSONArray loadQcmBank() {
         try {
@@ -525,8 +575,11 @@ public class MainActivity extends Activity {
 
     void qcmLessons(String subject) {
         qcmSubject = subject;
-        base("دروس الاختبار");
-        hero(subject, "اختر الدرس الذي تريد التدرب فيه");
+        base(mockMode ? "دروس المحاكاة" :
+            exerciseMode ? "تمارين حسب الدروس" : "دروس الاختبار");
+        hero(subject, mockMode ?
+            "اختر الدرس أو اختبر كل الأسئلة المتاحة" :
+            "اختر الدرس الذي تريد التدرب فيه");
         JSONArray bank = loadQcmBank();
         java.util.LinkedHashSet<String> lessons = new java.util.LinkedHashSet<>();
         String streamId = selectedStream == null ? "" :
@@ -545,18 +598,38 @@ public class MainActivity extends Activity {
                 "لم نضف أسئلة مراجَعة لهذه المادة بعد. ستظهر الدروس هنا عند إضافتها.",
                 "📚", () -> {});
         } else {
-            card("كل دروس المادة", "اختبار شامل للأسئلة المتاحة", "📝",
-                () -> qcmBegin(subject, ""));
+            card(mockMode ? "محاكاة كل أسئلة المادة" : "كل دروس المادة",
+                "عدد الأسئلة المتاحة: " + countSubjectQuestions(subject),
+                "📝", () -> qcmBegin(subject, ""));
             for (String lesson : lessons) {
-                card(lesson, "ابدأ اختبار هذا الدرس", "📖",
-                    () -> qcmBegin(subject, lesson));
+                card(lesson,
+                    mockMode ? "محاكاة تدريبية لهذا الدرس" :
+                    exerciseMode ? "ابدأ التمارين مع الحلول المشروحة" :
+                    "ابدأ اختبار هذا الدرس",
+                    "📖", () -> qcmBegin(subject, lesson));
             }
         }
         button("العودة إلى المواد", () -> qcmSubjects());
         button("الرئيسية", () -> home());
     }
 
+    int countSubjectQuestions(String subject) {
+        int count = 0;
+        String streamId = selectedStream == null ? "" :
+            selectedStream.optString("id", "");
+        JSONArray bank = loadQcmBank();
+        for (int i = 0; i < bank.length(); i++) {
+            JSONObject q = bank.optJSONObject(i);
+            if (q != null &&
+                streamId.equals(q.optString("streamId")) &&
+                subject.equals(q.optString("subject"))) count++;
+        }
+        return count;
+    }
+
     void qcmBegin(String subject, String lesson) {
+        stopMockTimer();
+        mockTimerLabel = null;
         qcmSubject = subject;
         qcmLesson = lesson;
         qcmSession = new JSONArray();
@@ -578,7 +651,10 @@ public class MainActivity extends Activity {
             qcmLessons(subject);
             return;
         }
+        mockAnswers = new int[qcmSession.length()];
+        java.util.Arrays.fill(mockAnswers, -1);
         qcmQuestion();
+        if (mockMode) startMockTimer();
     }
 
     void qcmQuestion() {
@@ -593,9 +669,20 @@ public class MainActivity extends Activity {
             qcmQuestion();
             return;
         }
-        base("اختبار QCM");
+        base(mockMode ? "محاكاة البكالوريا التدريبية" :
+            exerciseMode ? "تمارين حسب الدروس" : "اختبار QCM");
         hero(qcmSubject, "السؤال " + (qcmIndex + 1) +
             " من " + qcmSession.length());
+
+        if (mockMode) {
+            long secondsLeft = mockTimeLeft / 1000L;
+            String timeText = String.format(java.util.Locale.US,
+                "الوقت المتبقي: %02d:%02d",
+                secondsLeft / 60, secondsLeft % 60);
+            mockTimerLabel = label(timeText, 17, gold, Gravity.CENTER);
+            mockTimerLabel.setTypeface(null, Typeface.BOLD);
+            content.addView(mockTimerLabel);
+        }
         heading(q.optString("lesson", qcmLesson), "اقرأ السؤال جيداً ثم اختر إجابة واحدة");
         TextView question = label(q.optString("question"), 18, ink,
             Gravity.RIGHT | Gravity.CENTER_VERTICAL);
@@ -615,6 +702,11 @@ public class MainActivity extends Activity {
             card("الخيار " + (i + 1), options.optString(i), "◉",
                 () -> qcmAnswer(selected));
         }
+
+        if (mockMode) {
+            button("تسليم المحاكاة وإنهاء الاختبار",
+                () -> qcmResult());
+        }
     }
 
     void qcmAnswer(int selected) {
@@ -622,13 +714,22 @@ public class MainActivity extends Activity {
         JSONObject q = qcmSession.optJSONObject(qcmIndex);
         if (q == null) return;
         qcmAnswered = true;
+
+        if (mockMode) {
+            if (qcmIndex >= 0 && qcmIndex < mockAnswers.length)
+                mockAnswers[qcmIndex] = selected;
+            qcmIndex++;
+            qcmQuestion();
+            return;
+        }
+
         qcmLastCorrect = selected == q.optInt("answer", -1);
         if (qcmLastCorrect) qcmCorrect++;
         qcmFeedback(q);
     }
 
     void qcmFeedback(JSONObject q) {
-        base("تصحيح الإجابة");
+        base(exerciseMode ? "حل التمرين" : "تصحيح الإجابة");
         hero(qcmLastCorrect ? "إجابة صحيحة ✓" : "إجابة غير صحيحة",
             "السؤال " + (qcmIndex + 1) + " من " + qcmSession.length());
         JSONArray options = q.optJSONArray("options");
@@ -650,6 +751,10 @@ public class MainActivity extends Activity {
     }
 
     void qcmResult() {
+        if (mockMode) {
+            mockResult();
+            return;
+        }
         int total = qcmSession.length();
         double mark = total == 0 ? 0 : (qcmCorrect * 20.0 / total);
         String result = String.format(java.util.Locale.US, "%.2f", mark);
@@ -671,6 +776,81 @@ public class MainActivity extends Activity {
         button("إعادة الاختبار", () -> qcmBegin(qcmSubject, qcmLesson));
         button("اختيار مادة أخرى", () -> qcmSubjects());
         button("سجل التقدم", () -> qcmHistory());
+        button("الرئيسية", () -> home());
+    }
+
+    void mockResult() {
+        stopMockTimer();
+        mockTimerLabel = null;
+
+        int total = qcmSession.length();
+        int correct = 0;
+        int answered = 0;
+
+        for (int i = 0; i < total; i++) {
+            JSONObject q = qcmSession.optJSONObject(i);
+            int selected = i < mockAnswers.length ? mockAnswers[i] : -1;
+            if (selected >= 0) answered++;
+            if (q != null && selected == q.optInt("answer", -2))
+                correct++;
+        }
+
+        double mark = total == 0 ? 0 : correct * 20.0 / total;
+        String result = String.format(java.util.Locale.US, "%.2f", mark);
+
+        String record = stream + " | " + qcmSubject + " | " +
+            (qcmLesson.isEmpty() ? "كل الدروس" : qcmLesson) +
+            " | " + correct + "/" + total + " | " + result + "/20";
+
+        android.content.SharedPreferences prefs =
+            getSharedPreferences("mock_progress", MODE_PRIVATE);
+        String old = prefs.getString("history", "");
+        prefs.edit().putString("history",
+            record + (old.isEmpty() ? "" : "\n" + old)).apply();
+
+        base("نتيجة المحاكاة التدريبية");
+        hero("انتهت المحاكاة", qcmSubject);
+        card("علامتك", result + " / 20", "🏆", () -> {});
+        card("الإجابات الصحيحة", correct + " من " + total, "✓", () -> {});
+        card("الإجابات الخاطئة", (answered - correct) + " من " + total,
+            "✦", () -> {});
+        card("الأسئلة غير المجابة", (total - answered) + " من " + total,
+            "○", () -> {});
+
+        heading("التصحيح", "راجع الإجابة الصحيحة والتفسير لكل سؤال");
+        for (int i = 0; i < total; i++) {
+            JSONObject q = qcmSession.optJSONObject(i);
+            if (q == null) continue;
+            JSONArray options = q.optJSONArray("options");
+            int answer = q.optInt("answer", -1);
+            int selected = i < mockAnswers.length ? mockAnswers[i] : -1;
+
+            heading("السؤال " + (i + 1), q.optString("lesson", ""));
+            TextView question = label(q.optString("question"),
+                15, ink, Gravity.RIGHT);
+            content.addView(question);
+
+            if (selected >= 0 && options != null &&
+                selected < options.length()) {
+                card("إجابتك", options.optString(selected),
+                    selected == answer ? "✓" : "✗", () -> {});
+            } else {
+                card("إجابتك", "لم تجب عن هذا السؤال", "○", () -> {});
+            }
+
+            if (options != null && answer >= 0 && answer < options.length())
+                card("الإجابة الصحيحة", options.optString(answer), "✓", () -> {});
+
+            TextView explanation = label(
+                q.optString("explanation", "لا يوجد تفسير مضاف."),
+                14, ink, Gravity.RIGHT);
+            explanation.setBackground(bg(navy2, 14));
+            content.addView(explanation);
+        }
+
+        button("إعادة المحاكاة", () -> qcmBegin(qcmSubject, qcmLesson));
+        button("اختيار مادة أخرى", () -> qcmSubjects());
+        button("العودة إلى التدريب", () -> trainingHome());
         button("الرئيسية", () -> home());
     }
 
