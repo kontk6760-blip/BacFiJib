@@ -31,7 +31,12 @@ public class MainActivity extends Activity {
     String stream = "اختر الشعبة";
     JSONObject catalog, selectedStream;
     JSONArray bacArchive = new JSONArray();
+    JSONObject summariesData = new JSONObject();
     String selectedSpecialty = "";
+    String summaryStreamId = "";
+    String summarySpecialty = "";
+    String summarySubjectName = "";
+    JSONObject summaryCurrentUnit;
 
     void loadCatalog() {
         try (InputStream in = getAssets().open("content/catalog.json")) {
@@ -41,6 +46,19 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             catalog = new JSONObject();
             Toast.makeText(this, "تعذر تحميل قائمة الشعب", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    void loadSummaries() {
+        try (InputStream in = getAssets().open("content/summaries.json")) {
+            byte[] data = new byte[in.available()];
+            int read = in.read(data);
+            summariesData = new JSONObject(
+                new String(data, 0, read, StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            summariesData = new JSONObject();
+            Toast.makeText(this, "تعذر تحميل ملف الملخصات",
+                Toast.LENGTH_LONG).show();
         }
     }
 
@@ -59,6 +77,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         loadCatalog();
         loadArchive();
+        loadSummaries();
         getWindow().setStatusBarColor(navy);
         getWindow().setNavigationBarColor(navy);
         home();
@@ -262,8 +281,8 @@ public class MainActivity extends Activity {
                 "📚", () -> subjects());
 
         card("الدروس والملخصات",
-                "محتوى الدروس قيد الإضافة",
-                "📖", () -> section("الدروس والملخصات"));
+                "ملخصات مركزة لجميع الشعب والمواد بلغتها المناسبة",
+                "📖", () -> summaryStreams());
 
         card("الاختبارات والتدريب",
                 "اختبر معلوماتك وتدرّب واستعد لبكالوريا 2027",
@@ -361,6 +380,182 @@ public class MainActivity extends Activity {
             }
         }
         button("تغيير الشعبة", () -> streams());
+    }
+
+
+    // مكتبة ملخصات البكالوريا
+    void summaryStreams() {
+        base("دروس وملخصات");
+        hero("مكتبة الملخصات", "اختر شعبتك للوصول إلى ملخصات المواد");
+        try {
+            JSONArray list = catalog.getJSONArray("streams");
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject item = list.getJSONObject(i);
+                card(item.optString("name"), "عرض ملخصات هذه الشعبة",
+                    "🎓", () -> summaryChooseSpecialty(item));
+            }
+        } catch (Exception e) {
+            card("تعذر تحميل الشعب", "تحقق من ملف catalog.json", "⚠️", () -> {});
+        }
+        button("الرئيسية", () -> home());
+    }
+
+    void summaryChooseSpecialty(JSONObject item) {
+        JSONArray specialties = item.optJSONArray("specialties");
+        if (specialties == null || specialties.length() == 0) {
+            summarySubjects(item, "");
+            return;
+        }
+
+        base("اختيار التخصص");
+        hero("اختر تخصصك", item.optString("name"));
+        for (int i = 0; i < specialties.length(); i++) {
+            String specialty = specialties.optString(i);
+            card(specialty, "عرض ملخصات التخصص", "📘",
+                () -> summarySubjects(item, specialty));
+        }
+        button("العودة إلى الشعب", () -> summaryStreams());
+    }
+
+    void summarySubjects(JSONObject item, String specialty) {
+        base("ملخصات المواد");
+        String streamId = item.optString("id", "");
+        hero("اختر المادة", item.optString("name") +
+            (specialty.isEmpty() ? "" : " — " + specialty));
+
+        JSONArray list = item.optJSONArray("subjects");
+        if (list == null || list.length() == 0) {
+            card("المواد غير متوفرة", "", "📚", () -> {});
+        } else {
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject subject = list.optJSONObject(i);
+                if (subject == null) continue;
+                String name = subject.optString("name", "");
+                if (name.equals("التكنولوجيا") && !specialty.isEmpty())
+                    name += " — " + specialty;
+                if (name.equals("اللغة الأجنبية الثالثة") && !specialty.isEmpty())
+                    name = "اللغة " + specialty;
+                final String chosen = name;
+                card(name, "عرض وحدات وملخصات المادة", "📖",
+                    () -> summaryUnits(streamId, specialty, chosen));
+            }
+        }
+        button("العودة إلى الشعب", () -> summaryStreams());
+    }
+
+    void summaryUnits(String streamId, String specialty, String subjectName) {
+        summaryStreamId = streamId;
+        summarySpecialty = specialty;
+        summarySubjectName = subjectName;
+        base("وحدات الملخصات");
+        hero(subjectName, "اختر الوحدة لعرض ملخصاتها");
+
+        JSONObject streamData = null;
+        JSONArray streams = summariesData.optJSONArray("streams");
+        if (streams != null) {
+            for (int i = 0; i < streams.length(); i++) {
+                JSONObject candidate = streams.optJSONObject(i);
+                if (candidate == null) continue;
+                if (candidate.optString("id").equals(streamId) &&
+                    candidate.optString("specialty", "").equals(specialty)) {
+                    streamData = candidate;
+                    break;
+                }
+            }
+        }
+
+        JSONObject subjectData = null;
+        if (streamData != null) {
+            JSONArray subjects = streamData.optJSONArray("subjects");
+            if (subjects != null) {
+                for (int i = 0; i < subjects.length(); i++) {
+                    JSONObject candidate = subjects.optJSONObject(i);
+                    if (candidate != null &&
+                        candidate.optString("name").equals(subjectName)) {
+                        subjectData = candidate;
+                        break;
+                    }
+                }
+            }
+        }
+
+        JSONArray units = subjectData == null ? null :
+            subjectData.optJSONArray("units");
+
+        if (units == null || units.length() == 0) {
+            card("الملخصات قيد الإضافة",
+                "لم نضف ملخصات مراجَعة لهذه المادة بعد. ستظهر هنا عند تجهيزها.",
+                "📚", () -> {});
+        } else {
+            for (int i = 0; i < units.length(); i++) {
+                JSONObject unit = units.optJSONObject(i);
+                if (unit == null) continue;
+                card(unit.optString("title", "وحدة"),
+                    "عرض ملخصات الوحدة", "📘",
+                    () -> summaryShowUnit(unit, subjectName));
+            }
+        }
+        button("العودة إلى المواد",
+            () -> {
+                JSONObject original = null;
+                JSONArray catalogStreams = catalog.optJSONArray("streams");
+                if (catalogStreams != null) {
+                    for (int i = 0; i < catalogStreams.length(); i++) {
+                        JSONObject x = catalogStreams.optJSONObject(i);
+                        if (x != null && x.optString("id").equals(streamId)) {
+                            original = x;
+                            break;
+                        }
+                    }
+                }
+                if (original != null) summarySubjects(original, specialty);
+                else summaryStreams();
+            });
+    }
+
+    void summaryShowUnit(JSONObject unit, String subjectName) {
+        summaryCurrentUnit = unit;
+        summarySubjectName = subjectName;
+        base("ملخصات الوحدة");
+        hero(unit.optString("title", "ملخصات"), subjectName);
+
+        JSONArray summaries = unit.optJSONArray("summaries");
+        if (summaries == null || summaries.length() == 0) {
+            card("لا توجد ملخصات في هذه الوحدة",
+                "سيتم عرض الملخصات هنا بعد إضافتها ومراجعتها.",
+                "📖", () -> {});
+        } else {
+            for (int i = 0; i < summaries.length(); i++) {
+                JSONObject summary = summaries.optJSONObject(i);
+                if (summary == null) continue;
+                String title = summary.optString("title", "ملخص");
+                String body = summary.optString("content", "");
+                card(title, "افتح الملخص", "📄",
+                    () -> summaryOpen(title, body));
+            }
+        }
+        button("العودة إلى الوحدات",
+            () -> summaryUnits(summaryStreamId, summarySpecialty,
+                summarySubjectName));
+    }
+
+    void summaryOpen(String title, String bodyText) {
+        base("قراءة الملخص");
+        hero(title, "ملخص للمراجعة والحفظ");
+        TextView text = label(bodyText, 16, white, Gravity.RIGHT);
+        text.setGravity(Gravity.RIGHT | Gravity.TOP);
+        text.setTextIsSelectable(true);
+        text.setLineSpacing(5f, 1.15f);
+        text.setPadding(12, 18, 12, 24);
+        content.addView(text, new LinearLayout.LayoutParams(-1, -2));
+        button("العودة إلى ملخصات الوحدة", () -> {
+            if (summaryCurrentUnit != null) {
+                summaryShowUnit(summaryCurrentUnit, summarySubjectName);
+            } else {
+                summaryUnits(summaryStreamId, summarySpecialty,
+                    summarySubjectName);
+            }
+        });
     }
 
     void section(String name) {
