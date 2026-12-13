@@ -273,12 +273,9 @@ public class MainActivity extends Activity {
         heading("مساحتك الدراسية", "كل أقسام التطبيق في مكان واحد");
 
         card("اختيار شعبة البكالوريا",
-                "حدد الشعبة والتخصص لعرض المواد والمعاملات",
+                "حدد الشعبة والتخصص لمتابعة تحضيرك",
                 "🎓", () -> streams());
 
-        card("المواد الدراسية والمعاملات",
-                "اطلع على قائمة مواد شعبتك",
-                "📚", () -> subjects());
 
         card("الدروس والملخصات",
                 "ملخصات مركزة لجميع الشعب والمواد بلغتها المناسبة",
@@ -302,13 +299,13 @@ public class MainActivity extends Activity {
 
     void streams() {
         base("شعب البكالوريا");
-        hero("اختر مسارك الدراسي", "اختر الشعبة المناسبة لعرض المواد الخاصة بها");
+        hero("اختر مسارك الدراسي", "اختر الشعبة المناسبة لمتابعة تحضيرك");
         try {
             JSONArray list = catalog.getJSONArray("streams");
             for (int i = 0; i < list.length(); i++) {
                 JSONObject item = list.getJSONObject(i);
                 String name = item.getString("name");
-                card(name, "عرض التخصصات والمواد والمعاملات",
+                card(name, "اختر الشعبة أو التخصص المناسب لك",
                         "🎓", () -> {
                             stream = name;
                             selectedStream = item;
@@ -325,7 +322,10 @@ public class MainActivity extends Activity {
     void chooseSpecialty(JSONObject item) {
         JSONArray specialties = item.optJSONArray("specialties");
         if (specialties == null || specialties.length() == 0) {
-            subjects();
+            selectedStream = item;
+            selectedSpecialty = "";
+            stream = item.optString("name");
+            home();
             return;
         }
 
@@ -333,55 +333,15 @@ public class MainActivity extends Activity {
         hero("اختر تخصصك", "الشعبة: " + stream);
         for (int i = 0; i < specialties.length(); i++) {
             String specialty = specialties.optString(i);
-            card(specialty, "اضغط لاختيار هذا التخصص",
-                    "📘", () -> {
-                        stream = item.optString("name") + " — " + specialty;
-                        selectedStream = item;
-                        selectedSpecialty = specialty;
-                        subjects();
-                    });
+            card(specialty, "اضغط لاختيار هذا التخصص", "📘", () -> {
+                stream = item.optString("name") + " — " + specialty;
+                selectedStream = item;
+                selectedSpecialty = specialty;
+                home();
+            });
         }
         button("العودة إلى الشعب", () -> streams());
     }
-
-    void subjects() {
-        base("المواد الدراسية");
-        if (selectedStream == null) {
-            hero("ابدأ باختيار شعبتك", "ستظهر هنا المواد والمعاملات الخاصة بك");
-            button("اختيار الشعبة", () -> streams());
-            return;
-        }
-
-        hero("مواد شعبتك", stream);
-        JSONArray list = selectedStream.optJSONArray("subjects");
-        if (list == null || list.length() == 0) {
-            content.addView(label("قائمة المواد غير متوفرة حالياً",
-                    16, ink, Gravity.CENTER));
-        } else {
-            for (int i = 0; i < list.length(); i++) {
-                JSONObject subject = list.optJSONObject(i);
-                if (subject == null) continue;
-
-                String name = subject.optString("name", "");
-                int coefficient = subject.optInt("coefficient", 0);
-                boolean optional = subject.optBoolean("optional", false);
-
-                if (name.equals("التكنولوجيا") && !selectedSpecialty.isEmpty())
-                    name += " — " + selectedSpecialty;
-
-                if (name.equals("اللغة الأجنبية الثالثة") && !selectedSpecialty.isEmpty())
-                    name = "اللغة " + selectedSpecialty;
-
-                String subtitle = "المعامل: " + coefficient;
-                if (optional) subtitle += "  •  مادة اختيارية";
-
-                final String chosenName = name;
-                card(name, subtitle, "📘", () -> section(chosenName));
-            }
-        }
-        button("تغيير الشعبة", () -> streams());
-    }
-
 
     // مكتبة ملخصات البكالوريا
     void summaryStreams() {
@@ -570,7 +530,7 @@ public class MainActivity extends Activity {
         card("المحتوى قيد الإضافة",
                 "سيتم إضافة المحتوى والوظائف لهذا القسم في مراحل التطوير القادمة",
                 "✦", () -> {});
-        button("العودة إلى المواد", () -> subjects());
+        button("العودة إلى الرئيسية", () -> home());
         button("الرئيسية", () -> home());
     }
 
@@ -1471,7 +1431,7 @@ public class MainActivity extends Activity {
             card("الوحدة " + (i + 1), titles[i],
                     "📖", () -> scienceUnit(index));
         }
-        button("العودة إلى المواد", () -> subjects());
+        button("العودة إلى الرئيسية", () -> home());
     }
 
     void scienceUnit(int index) {
