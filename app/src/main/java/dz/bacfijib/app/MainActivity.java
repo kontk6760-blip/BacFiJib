@@ -564,7 +564,7 @@ public class MainActivity extends Activity {
             subjectData.optJSONArray("units");
 
         // دمج التاريخ والجغرافيا لأنهما مادة واحدة في الفهرس
-        if ("التاريخ والجغرافيا".equals(subjectName) && streamData != null) {
+        if ("math".equals(streamId) && "التاريخ والجغرافيا".equals(subjectName) && streamData != null) {
             units = new JSONArray();
             JSONArray sourceSubjects = streamData.optJSONArray("subjects");
 
