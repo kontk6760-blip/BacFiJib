@@ -1591,6 +1591,9 @@ public class MainActivity extends Activity {
 
     String fetchEddirasaCookie(String originalUrl) throws Exception {
         URL firstUrl = new URL(originalUrl);
+        if (!"https".equalsIgnoreCase(firstUrl.getProtocol())) {
+            throw new Exception("تم رفض رابط تنزيل غير آمن");
+        }
         HttpURLConnection first = (HttpURLConnection) firstUrl.openConnection();
         first.setInstanceFollowRedirects(false);
         first.setConnectTimeout(15000);
@@ -1605,6 +1608,9 @@ public class MainActivity extends Activity {
         }
 
         URL secondUrl = new URL(firstUrl, redirect);
+        if (!"https".equalsIgnoreCase(secondUrl.getProtocol())) {
+            throw new Exception("تم رفض رابط تحويل غير آمن");
+        }
         HttpURLConnection second = (HttpURLConnection) secondUrl.openConnection();
         second.setInstanceFollowRedirects(false);
         second.setConnectTimeout(15000);
