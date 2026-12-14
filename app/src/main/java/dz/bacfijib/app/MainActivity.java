@@ -563,6 +563,39 @@ public class MainActivity extends Activity {
         JSONArray units = subjectData == null ? null :
             subjectData.optJSONArray("units");
 
+        // دمج التاريخ والجغرافيا لأنهما مادة واحدة في الفهرس
+        if ("التاريخ والجغرافيا".equals(subjectName) && streamData != null) {
+            units = new JSONArray();
+            JSONArray sourceSubjects = streamData.optJSONArray("subjects");
+
+            if (sourceSubjects != null) {
+                String[] names = {"التاريخ", "الجغرافيا"};
+
+                for (String sourceName : names) {
+                    for (int i = 0; i < sourceSubjects.length(); i++) {
+                        JSONObject source = sourceSubjects.optJSONObject(i);
+                        if (source == null ||
+                            !source.optString("name").equals(sourceName)) continue;
+
+                        JSONArray sourceUnits = source.optJSONArray("units");
+                        if (sourceUnits == null) continue;
+
+                        for (int j = 0; j < sourceUnits.length(); j++) {
+                            JSONObject original = sourceUnits.optJSONObject(j);
+                            if (original == null) continue;
+
+                            try {
+                                JSONObject copy = new JSONObject(original.toString());
+                                copy.put("title", sourceName + " • " +
+                                    original.optString("title", "وحدة"));
+                                units.put(copy);
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                }
+            }
+        }
+
         if (units == null || units.length() == 0) {
             card("الملخصات قيد الإضافة",
                 "لم نضف ملخصات مراجَعة لهذه المادة بعد. ستظهر هنا عند تجهيزها.",
