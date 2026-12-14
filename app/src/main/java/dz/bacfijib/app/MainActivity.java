@@ -1232,67 +1232,110 @@ public class MainActivity extends Activity {
         return manager.enqueue(request);
     }
 
+    boolean waitForArchiveDownload(DownloadManager manager, long id) {
+        long deadline = System.currentTimeMillis() + 15L * 60L * 1000L;
+
+        while (System.currentTimeMillis() < deadline) {
+            try (Cursor cursor = manager.query(
+                    new DownloadManager.Query().setFilterById(id))) {
+
+                if (cursor == null || !cursor.moveToFirst()) {
+                    return false;
+                }
+
+                int status = cursor.getInt(cursor.getColumnIndexOrThrow(
+                        DownloadManager.COLUMN_STATUS));
+
+                if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    return true;
+                }
+
+                if (status == DownloadManager.STATUS_FAILED) {
+                    return false;
+                }
+
+            } catch (Exception e) {
+                return false;
+            }
+
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+
+        manager.remove(id);
+        return false;
+    }
+
     void downloadAllYear(JSONArray subjects, int year) {
-        Toast.makeText(this, "جارٍ تجهيز روابط التحميل...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "بدأ تجهيز التحميل المتسلسل...",
+                Toast.LENGTH_SHORT).show();
 
         new Thread(() -> {
             int queued = 0;
-            int unavailable = 0;
+            int failed = 0;
+
             try {
-                String firstPdf = null;
-                for (int i = 0; i < subjects.length() && firstPdf == null; i++) {
-                    JSONObject subject = subjects.optJSONObject(i);
-                    if (subject == null) continue;
-                    for (String kind : new String[]{"topic", "correction"}) {
-                        String candidate = subject.optString(kind + "_pdf", "");
-                        if (subject.optBoolean(kind + "_pdf_valid", false)
-                                && !candidate.isEmpty()) {
-                            firstPdf = candidate;
-                            break;
-                        }
-                    }
-                }
-
-                if (firstPdf == null) throw new Exception("لا توجد ملفات متاحة");
-
-                String cookie = fetchEddirasaCookie(firstPdf);
                 DownloadManager manager = (DownloadManager)
                         getSystemService(DOWNLOAD_SERVICE);
+
                 android.content.SharedPreferences.Editor editor =
-                        getSharedPreferences("bac_archive_downloads", MODE_PRIVATE).edit();
+                        getSharedPreferences("bac_archive_downloads",
+                                MODE_PRIVATE).edit();
 
                 for (int i = 0; i < subjects.length(); i++) {
                     JSONObject subject = subjects.optJSONObject(i);
                     if (subject == null) continue;
+
                     String name = subject.optString("name", "subject");
 
                     for (String kind : new String[]{"topic", "correction"}) {
                         String url = subject.optString(kind + "_pdf", "");
+
                         if (!subject.optBoolean(kind + "_pdf_valid", false)
                                 || url.isEmpty()) {
-                            unavailable++;
+                            failed++;
                             continue;
                         }
 
-                        String key = "bac_" + year + "_" + name + "_" + kind;
-                        String fileName = "BAC_" + year + "_" + i + "_" + kind + ".pdf";
-                        long id = enqueueArchivePdf(manager, url, fileName,
-                                name, year, cookie);
-                        editor.putLong(key, id);
-                        queued++;
+                        try {
+                            String cookie = fetchEddirasaCookie(url);
+                            String key = "bac_" + year + "_" + name + "_" + kind;
+                            String fileName = "BAC_" + year + "_" + i
+                                    + "_" + kind + ".pdf";
+
+                            long id = enqueueArchivePdf(manager, url,
+                                    fileName, name, year, cookie);
+
+                            editor.putLong(key, id);
+                            editor.apply();
+
+                            if (waitForArchiveDownload(manager, id)) {
+                                queued++;
+                            } else {
+                                failed++;
+                            }
+
+                        } catch (Exception fileError) {
+                            failed++;
+                        }
                     }
                 }
-                editor.apply();
 
-                final int total = queued;
-                final int missing = unavailable;
+                final int completed = queued;
+                final int errors = failed;
+
                 runOnUiThread(() -> Toast.makeText(this,
-                        "بدأ تحميل " + total + " ملف. غير المتاح: " + missing,
+                        "اكتمل التحميل المتسلسل: " + completed
+                                + " ملف. تعذر: " + errors,
                         Toast.LENGTH_LONG).show());
 
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this,
-                        "تعذر تجهيز التحميل: " + e.getMessage(),
+                        "تعذر إكمال التحميل: " + e.getMessage(),
                         Toast.LENGTH_LONG).show());
             }
         }).start();
