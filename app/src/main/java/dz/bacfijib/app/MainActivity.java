@@ -120,47 +120,63 @@ public class MainActivity extends Activity {
 
     void base(String title) {
         root = vertical();
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setBackgroundColor(navy);
         root.setClipToPadding(false);
-        root.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(
-                insets.getSystemWindowInsetLeft(),
-                insets.getSystemWindowInsetTop(),
-                insets.getSystemWindowInsetRight(),
-                insets.getSystemWindowInsetBottom()
-            );
-            return insets;
-        });
 
-        LinearLayout header = vertical();
-        header.setPadding(20, 15, 20, 15);
-        header.setBackground(gradient(navy2, navy, 0, gold));
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        header.setPadding(18, 10, 18, 10);
+        header.setBackgroundColor(navy2);
 
-        TextView brand = label("✦  بــاك فــي جــيــب", 20, gold,
-            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        LinearLayout brandBox = vertical();
+        brandBox.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView brand = label("✦  باك في جيب", 19, gold,
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         brand.setTypeface(null, Typeface.BOLD);
-        header.addView(brand);
+        brandBox.addView(brand);
 
-        TextView page = label(title, 13, white,
-            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        header.addView(page);
+        TextView page = label(title, 12, muted, Gravity.RIGHT);
+        page.setPadding(8, 1, 8, 0);
+        brandBox.addView(page);
+        header.addView(brandBox, new LinearLayout.LayoutParams(0, -2, 1));
+
+        TextView year = label("2027", 12, gold, Gravity.CENTER);
+        year.setTypeface(null, Typeface.BOLD);
+        year.setPadding(11, 7, 11, 7);
+        year.setBackground(bg(Color.rgb(31, 57, 91), 12));
+        header.addView(year);
+
         root.addView(header, new LinearLayout.LayoutParams(-1, -2));
+
+        View line = new View(this);
+        line.setBackgroundColor(Color.rgb(65, 83, 112));
+        root.addView(line, new LinearLayout.LayoutParams(-1, 1));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
+        scroll.setClipToPadding(false);
+
         content = vertical();
-        content.setPadding(16, 18, 16, 24);
+        content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        content.setPadding(16, 17, 16, 24);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackground(gradient(navy2, navy, 20, Color.rgb(75, 99, 137)));
-        nav.setElevation(12f);
+        nav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        nav.setBackground(gradient(navy2, navy,
+                18, Color.rgb(55, 76, 108)));
+        nav.setElevation(8f);
         nav.setPadding(5, 5, 5, 5);
 
-        String[] labels = {"⌂\\nالرئيسية", "▦\\nالشعب", "☆\\nالمفضلة", "ⓘ\\nحول"};
+        String[] icons = {"⌂", "▦", "☆", "ⓘ"};
+        String[] names = {"الرئيسية", "الشعب", "المفضلة", "حول"};
         Runnable[] actions = {
             () -> { stopMockTimer(); home(); },
             () -> { stopMockTimer(); streams(); },
@@ -168,157 +184,242 @@ public class MainActivity extends Activity {
             () -> { stopMockTimer(); section("حول التطبيق"); }
         };
 
-        for (int i = 0; i < labels.length; i++) {
+        int activeTab = -1;
+        if ("منصة التحضير للبكالوريا".equals(title)) activeTab = 0;
+        else if ("شعب البكالوريا".equals(title)) activeTab = 1;
+        else if ("المفضلة".equals(title)) activeTab = 2;
+        else if ("حول التطبيق".equals(title)) activeTab = 3;
+
+        for (int i = 0; i < names.length; i++) {
             final int n = i;
-            TextView item = label(labels[i], 12, i == 0 ? gold : white,
-                Gravity.CENTER);
-            item.setTypeface(null, Typeface.BOLD);
-            item.setMinHeight(54);
-            nav.addView(item, new LinearLayout.LayoutParams(0, 58, 1));
+            boolean active = i == activeTab;
+
+            LinearLayout item = vertical();
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(2, 5, 2, 5);
+            if (active) item.setBackground(bg(Color.rgb(31, 57, 91), 12));
+
+            TextView symbol = label(icons[i], 21,
+                    active ? gold : white, Gravity.CENTER);
+            symbol.setPadding(2, 0, 2, 0);
+            item.addView(symbol);
+
+            TextView caption = label(names[i], 10,
+                    active ? gold : muted, Gravity.CENTER);
+            caption.setPadding(1, 2, 1, 1);
+            item.addView(caption);
+
+            nav.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
             item.setOnClickListener(v -> actions[n].run());
         }
 
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+        LinearLayout.LayoutParams np =
+                new LinearLayout.LayoutParams(-1, -2);
         np.setMargins(12, 5, 12, 8);
         root.addView(nav, np);
         setContentView(root);
     }
 
     void card(String title, String subtitle, String icon, Runnable action) {
-        LinearLayout box = vertical();
-        box.setPadding(16, 15, 16, 15);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(13, 12, 12, 12);
+        box.setMinimumHeight(76);
         box.setBackground(gradient(
-            Color.rgb(19, 43, 78),
-            Color.rgb(11, 28, 54),
-            19,
-            Color.rgb(66, 91, 128)
-        ));
-        box.setElevation(4f);
+                Color.rgb(21, 44, 77),
+                Color.rgb(12, 28, 52),
+                16,
+                Color.rgb(48, 70, 103)));
+        box.setElevation(2f);
 
-        TextView a = label(icon + "   " + title, 16, gold,
-            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        a.setTypeface(null, Typeface.BOLD);
-        box.addView(a);
+        TextView symbol = label(
+                icon == null || icon.isEmpty() ? "›" : icon,
+                22, gold, Gravity.CENTER);
+        symbol.setPadding(0, 0, 0, 0);
+        symbol.setBackground(bg(Color.rgb(31, 57, 91), 13));
+        box.addView(symbol, new LinearLayout.LayoutParams(46, 46));
+
+        LinearLayout texts = vertical();
+        texts.setGravity(Gravity.CENTER_VERTICAL);
+        texts.setPadding(12, 0, 8, 0);
+
+        TextView heading = label(title, 15, white,
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        heading.setTypeface(null, Typeface.BOLD);
+        heading.setPadding(3, 3, 3, 3);
+        texts.addView(heading);
 
         if (subtitle != null && !subtitle.isEmpty()) {
-            TextView b = label(subtitle, 13, muted,
-                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-            box.addView(b);
+            TextView detail = label(subtitle, 12, muted,
+                    Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            detail.setPadding(3, 2, 3, 2);
+            detail.setLineSpacing(2f, 1f);
+            texts.addView(detail);
         }
 
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, 6, 0, 10);
+        box.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+
+        TextView arrow = label("‹", 24, gold, Gravity.CENTER);
+        arrow.setPadding(3, 0, 3, 0);
+        box.addView(arrow, new LinearLayout.LayoutParams(23, -2));
+
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 5, 0, 7);
         content.addView(box, lp);
         box.setOnClickListener(v -> action.run());
     }
 
     void hero(String title, String subtitle) {
         LinearLayout box = vertical();
-        box.setPadding(20, 23, 20, 23);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(19, 17, 19, 17);
         box.setBackground(gradient(
-            Color.rgb(24, 59, 105),
-            Color.rgb(6, 19, 42),
-            24,
-            gold
-        ));
+                Color.rgb(29, 65, 108),
+                Color.rgb(10, 27, 51),
+                20,
+                Color.rgb(153, 122, 61)));
 
-        TextView small = label("BAC FI JIB   •   2027", 12, gold, Gravity.RIGHT);
+        TextView small = label("BAC FI JIB  •  BAC 2027",
+                10, gold, Gravity.RIGHT);
         small.setTypeface(null, Typeface.BOLD);
         box.addView(small);
 
-        TextView main = label(title, 25, white,
-            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        TextView main = label(title, 22, white,
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         main.setTypeface(null, Typeface.BOLD);
+        main.setPadding(4, 7, 4, 5);
         box.addView(main);
 
-        TextView sub = label(subtitle, 14, Color.rgb(205, 218, 237), Gravity.RIGHT);
-        box.addView(sub);
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView sub = label(subtitle, 13,
+                    Color.rgb(213, 224, 239), Gravity.RIGHT);
+            sub.setPadding(4, 2, 4, 2);
+            sub.setLineSpacing(2f, 1f);
+            box.addView(sub);
+        }
 
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, 0, 0, 18);
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 0, 0, 17);
         content.addView(box, lp);
     }
 
     void heading(String title, String subtitle) {
-        TextView h = label("✦  " + title, 18, gold, Gravity.RIGHT);
+        TextView h = label(title, 17, gold, Gravity.RIGHT);
         h.setTypeface(null, Typeface.BOLD);
+        h.setPadding(3, 11, 3, 3);
         content.addView(h);
-        if (subtitle != null) {
-            content.addView(label(subtitle, 12, muted, Gravity.RIGHT));
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView sub = label(subtitle, 12, muted, Gravity.RIGHT);
+            sub.setPadding(3, 0, 3, 5);
+            content.addView(sub);
         }
     }
 
     void button(String title, Runnable action) {
-        card(title, "", "›", action);
+        card(title, "", "", action);
     }
 
     void home() {
         base("منصة التحضير للبكالوريا");
-        hero("رحلتك نحو النجاح", "نظّم مراجعتك وابدأ التحضير لبكالوريا 2027");
 
-        LinearLayout status = new LinearLayout(this);
-        status.setPadding(13, 13, 13, 13);
-        status.setGravity(Gravity.CENTER);
-        status.setBackground(gradient(navy2, navy, 17, gold));
+        hero("مرحباً بك في باك في جيب",
+                "كل ما تحتاجه للتحضير لبكالوريا 2027 في مكان واحد.");
+
+        LinearLayout status = vertical();
+        status.setPadding(15, 13, 15, 13);
+        status.setGravity(Gravity.CENTER_VERTICAL);
+        status.setBackground(gradient(
+                Color.rgb(23, 48, 81),
+                Color.rgb(12, 29, 52),
+                16, gold));
+
+        TextView statusTitle = label(
+                selectedStream == null
+                        ? "ابدأ رحلتك باختيار شعبة البكالوريا"
+                        : "شعبتك الدراسية الحالية",
+                13, muted, Gravity.RIGHT);
+        status.addView(statusTitle);
 
         TextView statusText = label(
                 selectedStream == null
-                        ? "لم تختر شعبة البكالوريا بعد"
-                        : "شعبتك الحالية: " + stream,
-                14, gold, Gravity.CENTER);
+                        ? "لم تختر شعبتك بعد • اضغط لاختيارها"
+                        : stream,
+                16, gold, Gravity.RIGHT);
         statusText.setTypeface(null, Typeface.BOLD);
+        statusText.setPadding(4, 5, 4, 2);
         status.addView(statusText);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
-        sp.setMargins(0, 0, 0, 17);
+
+        status.setOnClickListener(v -> streams());
+        LinearLayout.LayoutParams sp =
+                new LinearLayout.LayoutParams(-1, -2);
+        sp.setMargins(0, 0, 0, 15);
         content.addView(status, sp);
 
-        heading("مساحتك الدراسية", "كل أقسام التطبيق في مكان واحد");
-
+        heading("ابدأ من هنا", "اختر الشعبة أولاً لتنظيم مسارك الدراسي");
         card("اختيار شعبة البكالوريا",
                 "حدد الشعبة والتخصص لمتابعة تحضيرك",
                 "🎓", () -> streams());
 
-
+        heading("التعلم والمراجعة", "ملخصات منظمة حسب الشعبة والمادة");
         card("الدروس والملخصات",
-                "ملخصات مركزة لجميع الشعب والمواد بلغتها المناسبة",
+                "راجع ملخصات المواد بلغتها المناسبة",
                 "📖", () -> summaryStreams());
 
+        heading("التدريب وقياس المستوى",
+                "اختبر معلوماتك وتابع نتائجك");
         card("الاختبارات والتدريب",
-                "اختبر معلوماتك وتدرّب واستعد لبكالوريا 2027",
-                "✍", () -> trainingHome());
+                "أسئلة QCM وتمارين ومحاكاة تدريبية",
+                "✍️", () -> trainingHome());
 
+        heading("أرشيف البكالوريا", "مواضيع السنوات السابقة وتصحيحاتها");
         card("مواضيع البكالوريا",
-                "مواضيع البكالوريا من 2008 إلى 2026 مع التحميل والحفظ",
+                "تصفح مواضيع 2008 إلى 2026 وحمّل ملفات PDF",
                 "📂", () -> archiveHome());
         card("ملفاتي المحمّلة",
-                "عرض الملفات وحالة تحميلها وفتح PDF مباشرة",
+                "تابع حالة التحميل وافتح ملفاتك مباشرة",
                 "📥", () -> downloadsHome());
 
-        TextView foot = label("بالتنظيم والمثابرة تصنع نجاحك ✦",
+        TextView foot = label(
+                "بالتنظيم والمثابرة تصنع نجاحك ✦",
                 13, gold, Gravity.CENTER);
+        foot.setPadding(5, 18, 5, 10);
         content.addView(foot);
     }
 
     void streams() {
         base("شعب البكالوريا");
-        hero("اختر مسارك الدراسي", "اختر الشعبة المناسبة لمتابعة تحضيرك");
+        hero("اختر شعبتك الدراسية",
+                "خطوة واحدة لتنظيم الملخصات والاختبارات حسب مسارك.");
+
+        heading("الشعب المتاحة", "اضغط على شعبتك للمتابعة");
         try {
             JSONArray list = catalog.getJSONArray("streams");
             for (int i = 0; i < list.length(); i++) {
                 JSONObject item = list.getJSONObject(i);
                 String name = item.getString("name");
-                card(name, "اختر الشعبة أو التخصص المناسب لك",
-                        "🎓", () -> {
-                            stream = name;
-                            selectedStream = item;
-                            selectedSpecialty = "";
-                            chooseSpecialty(item);
-                        });
+                JSONArray specialties = item.optJSONArray("specialties");
+                String detail = specialties == null || specialties.length() == 0
+                        ? "اختيار هذه الشعبة"
+                        : specialties.length() + " تخصصات متاحة";
+
+                card(name, detail, "🎓", () -> {
+                    stream = name;
+                    selectedStream = item;
+                    selectedSpecialty = "";
+                    chooseSpecialty(item);
+                });
             }
         } catch (Exception e) {
-            content.addView(label("تعذر قراءة قائمة الشعب", 16,
-                    Color.RED, Gravity.CENTER));
+            card("تعذر قراءة قائمة الشعب",
+                    "تحقق من ملف بيانات الشعب catalog.json",
+                    "⚠️", () -> {});
         }
+        button("العودة إلى الرئيسية", () -> home());
     }
 
     void chooseSpecialty(JSONObject item) {
@@ -332,34 +433,44 @@ public class MainActivity extends Activity {
         }
 
         base("اختيار التخصص");
-        hero("اختر تخصصك", "الشعبة: " + stream);
+        hero("اختر تخصصك",
+                "الشعبة: " + item.optString("name"));
+        heading("التخصصات المتاحة",
+                "اختر التخصص المطابق لمسارك الدراسي");
+
         for (int i = 0; i < specialties.length(); i++) {
             String specialty = specialties.optString(i);
-            card(specialty, "اضغط لاختيار هذا التخصص", "📘", () -> {
+            card(specialty, "اعتماد هذا التخصص ومتابعة التحضير",
+                    "📘", () -> {
                 stream = item.optString("name") + " — " + specialty;
                 selectedStream = item;
                 selectedSpecialty = specialty;
                 home();
             });
         }
-        button("العودة إلى الشعب", () -> streams());
+        button("العودة إلى قائمة الشعب", () -> streams());
     }
 
     // مكتبة ملخصات البكالوريا
     void summaryStreams() {
         base("دروس وملخصات");
-        hero("مكتبة الملخصات", "اختر شعبتك للوصول إلى ملخصات المواد");
+        hero("مكتبة الملخصات",
+                "ملخصات منظمة تساعدك على مراجعة دروس البكالوريا.");
+        heading("1 • اختر الشعبة", "ابدأ بتحديد مسارك الدراسي");
         try {
             JSONArray list = catalog.getJSONArray("streams");
             for (int i = 0; i < list.length(); i++) {
                 JSONObject item = list.getJSONObject(i);
-                card(item.optString("name"), "عرض ملخصات هذه الشعبة",
-                    "🎓", () -> summaryChooseSpecialty(item));
+                card(item.optString("name"),
+                        "عرض المواد والملخصات المتاحة",
+                        "🎓", () -> summaryChooseSpecialty(item));
             }
         } catch (Exception e) {
-            card("تعذر تحميل الشعب", "تحقق من ملف catalog.json", "⚠️", () -> {});
+            card("تعذر تحميل الشعب",
+                    "تحقق من ملف بيانات الشعب catalog.json",
+                    "⚠️", () -> {});
         }
-        button("الرئيسية", () -> home());
+        button("العودة إلى الرئيسية", () -> home());
     }
 
     void summaryChooseSpecialty(JSONObject item) {
@@ -370,11 +481,13 @@ public class MainActivity extends Activity {
         }
 
         base("اختيار التخصص");
-        hero("اختر تخصصك", item.optString("name"));
+        hero("تخصصات الشعبة", item.optString("name"));
+        heading("2 • اختر التخصص",
+                "حدد التخصص لعرض المواد المناسبة له");
         for (int i = 0; i < specialties.length(); i++) {
             String specialty = specialties.optString(i);
-            card(specialty, "عرض ملخصات التخصص", "📘",
-                () -> summarySubjects(item, specialty));
+            card(specialty, "عرض ملخصات هذا التخصص",
+                    "📘", () -> summarySubjects(item, specialty));
         }
         button("العودة إلى الشعب", () -> summaryStreams());
     }
@@ -382,12 +495,16 @@ public class MainActivity extends Activity {
     void summarySubjects(JSONObject item, String specialty) {
         base("ملخصات المواد");
         String streamId = item.optString("id", "");
-        hero("اختر المادة", item.optString("name") +
-            (specialty.isEmpty() ? "" : " — " + specialty));
+        hero("موادك الدراسية", item.optString("name") +
+                (specialty.isEmpty() ? "" : " — " + specialty));
+        heading("3 • اختر المادة",
+                "افتح المادة لعرض الوحدات والملخصات");
 
         JSONArray list = item.optJSONArray("subjects");
         if (list == null || list.length() == 0) {
-            card("المواد غير متوفرة", "", "📚", () -> {});
+            card("المواد غير متوفرة حالياً",
+                    "لم تُضف قائمة المواد لهذه الشعبة بعد.",
+                    "📚", () -> {});
         } else {
             for (int i = 0; i < list.length(); i++) {
                 JSONObject subject = list.optJSONObject(i);
@@ -398,19 +515,21 @@ public class MainActivity extends Activity {
                 if (name.equals("اللغة الأجنبية الثالثة") && !specialty.isEmpty())
                     name = "اللغة " + specialty;
                 final String chosen = name;
-                card(name, "عرض وحدات وملخصات المادة", "📖",
-                    () -> summaryUnits(streamId, specialty, chosen));
+                card(name, "عرض وحدات وملخصات المادة",
+                        "📖", () -> summaryUnits(streamId, specialty, chosen));
             }
         }
-        button("العودة إلى الشعب", () -> summaryStreams());
+        button("العودة إلى التخصصات", () -> summaryChooseSpecialty(item));
     }
 
     void summaryUnits(String streamId, String specialty, String subjectName) {
         summaryStreamId = streamId;
         summarySpecialty = specialty;
         summarySubjectName = subjectName;
+
         base("وحدات الملخصات");
-        hero(subjectName, "اختر الوحدة لعرض ملخصاتها");
+        hero(subjectName, "اختر الوحدة التي تريد مراجعتها");
+        heading("4 • وحدات المادة", "كل وحدة تضم ملخصاتها الخاصة");
 
         JSONObject streamData = null;
         JSONArray streams = summariesData.optJSONArray("streams");
@@ -453,63 +572,77 @@ public class MainActivity extends Activity {
                 JSONObject unit = units.optJSONObject(i);
                 if (unit == null) continue;
                 card(unit.optString("title", "وحدة"),
-                    "عرض ملخصات الوحدة", "📘",
+                    "افتح ملخصات هذه الوحدة", "📘",
                     () -> summaryShowUnit(unit, subjectName));
             }
         }
-        button("العودة إلى المواد",
-            () -> {
-                JSONObject original = null;
-                JSONArray catalogStreams = catalog.optJSONArray("streams");
-                if (catalogStreams != null) {
-                    for (int i = 0; i < catalogStreams.length(); i++) {
-                        JSONObject x = catalogStreams.optJSONObject(i);
-                        if (x != null && x.optString("id").equals(streamId)) {
-                            original = x;
-                            break;
-                        }
+
+        button("العودة إلى المواد", () -> {
+            JSONObject original = null;
+            JSONArray catalogStreams = catalog.optJSONArray("streams");
+            if (catalogStreams != null) {
+                for (int i = 0; i < catalogStreams.length(); i++) {
+                    JSONObject x = catalogStreams.optJSONObject(i);
+                    if (x != null && x.optString("id").equals(streamId)) {
+                        original = x;
+                        break;
                     }
                 }
-                if (original != null) summarySubjects(original, specialty);
-                else summaryStreams();
-            });
+            }
+            if (original != null) summarySubjects(original, specialty);
+            else summaryStreams();
+        });
     }
 
     void summaryShowUnit(JSONObject unit, String subjectName) {
         summaryCurrentUnit = unit;
         summarySubjectName = subjectName;
+
         base("ملخصات الوحدة");
-        hero(unit.optString("title", "ملخصات"), subjectName);
+        hero(unit.optString("title", "ملخصات الوحدة"), subjectName);
+        heading("ملخصات هذه الوحدة", "اختر الملخص الذي تريد قراءته");
 
         JSONArray summaries = unit.optJSONArray("summaries");
         if (summaries == null || summaries.length() == 0) {
             card("لا توجد ملخصات في هذه الوحدة",
-                "سيتم عرض الملخصات هنا بعد إضافتها ومراجعتها.",
-                "📖", () -> {});
+                    "ستظهر الملخصات هنا بعد إضافتها ومراجعتها.",
+                    "📖", () -> {});
         } else {
             for (int i = 0; i < summaries.length(); i++) {
                 JSONObject summary = summaries.optJSONObject(i);
                 if (summary == null) continue;
                 String title = summary.optString("title", "ملخص");
                 String body = summary.optString("content", "");
-                card(title, "افتح الملخص", "📄",
+                card(title, "افتح الملخص للقراءة والمراجعة", "📄",
                     () -> summaryOpen(title, body));
             }
         }
         button("العودة إلى الوحدات",
-            () -> summaryUnits(summaryStreamId, summarySpecialty,
-                summarySubjectName));
+                () -> summaryUnits(summaryStreamId, summarySpecialty,
+                    summarySubjectName));
     }
 
     void summaryOpen(String title, String bodyText) {
         base("قراءة الملخص");
         hero(title, "ملخص للمراجعة والحفظ");
+        heading("محتوى الملخص", "يمكنك تحديد النص ونسخه عند الحاجة");
+
         TextView text = label(bodyText, 16, white, Gravity.RIGHT);
         text.setGravity(Gravity.RIGHT | Gravity.TOP);
+        text.setTextDirection(View.TEXT_DIRECTION_RTL);
         text.setTextIsSelectable(true);
-        text.setLineSpacing(5f, 1.15f);
-        text.setPadding(12, 18, 12, 24);
-        content.addView(text, new LinearLayout.LayoutParams(-1, -2));
+        text.setLineSpacing(7f, 1.2f);
+        text.setPadding(18, 20, 18, 24);
+
+        LinearLayout summaryCard = new LinearLayout(this);
+        summaryCard.setOrientation(LinearLayout.VERTICAL);
+        summaryCard.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        summaryCard.setPadding(5, 5, 5, 5);
+        summaryCard.setBackground(bg(Color.rgb(18, 37, 65), 16));
+        summaryCard.addView(text, new LinearLayout.LayoutParams(-1, -2));
+        content.addView(summaryCard,
+                new LinearLayout.LayoutParams(-1, -2));
+
         button("العودة إلى ملخصات الوحدة", () -> {
             if (summaryCurrentUnit != null) {
                 summaryShowUnit(summaryCurrentUnit, summarySubjectName);
@@ -528,50 +661,93 @@ public class MainActivity extends Activity {
         }
 
         base(name);
-        hero(name, "مساحتك الخاصة داخل باك في جيب");
-        card("المحتوى قيد الإضافة",
-                "سيتم إضافة المحتوى والوظائف لهذا القسم في مراحل التطوير القادمة",
-                "✦", () -> {});
+
+        if (name.contains("حول")) {
+            hero("باك في جيب",
+                    "منصة تعليمية لمرافقتك في التحضير لبكالوريا 2027");
+
+            heading("عن التطبيق",
+                    "كل ما تحتاجه لتنظيم مراجعتك في مكان واحد");
+
+            card("دروس وملخصات",
+                    "ملخصات منظمة حسب الشعب والمواد والوحدات",
+                    "▤", () -> summaryStreams());
+
+            card("الاختبارات والتدريب",
+                    "اختبر معلوماتك وتابع نتائج تقدمك",
+                    "✓", () -> trainingHome());
+
+            card("مواضيع البكالوريا",
+                    "أرشيف المواضيع والتصحيحات حسب السنوات",
+                    "▦", () -> archiveHome());
+
+            heading("معلومات التطبيق", "بيانات النسخة الحالية");
+
+            card("الإصدار 3.1",
+                    "باك في جيب • Bac Fi Jib • التحضير لبكالوريا 2027",
+                    "✦", () -> {});
+
+            card("هدف التطبيق",
+                    "تسهيل الوصول إلى موارد المراجعة والتدريب وتنظيم رحلة التحضير للبكالوريا",
+                    "★", () -> {});
+
+            button("العودة إلى الرئيسية", () -> home());
+            return;
+        }
+
+        hero("المفضلة", "مساحة لحفظ المحتوى الذي تريد الرجوع إليه");
+
+        card("المفضلة قيد التطوير",
+                "سيتم تفعيل حفظ الدروس والمواضيع للرجوع إليها لاحقاً",
+                "☆", () -> {});
+
         button("العودة إلى الرئيسية", () -> home());
-        button("الرئيسية", () -> home());
     }
 
 
     void trainingHome() {
         base("الاختبارات والتدريب");
-        hero("تدرّب بذكاء",
-                "وحقق أعلى نقطة في البكالوريا");
+        hero("مركز التدريب",
+                "اختبر مستواك، راجع أخطاءك، وتابع تقدمك خطوة بخطوة");
 
-        card("1. اختبر معلوماتك",
-                "أسئلة اختيار من متعدد QCM حسب المادة والدرس",
+        heading("أدوات التدريب", "اختر طريقة المراجعة المناسبة لك");
+
+        card("اختبار QCM",
+                "أسئلة اختيار من متعدد حسب الشعبة والمادة والدرس",
                 "📝", () -> {
                     exerciseMode = false;
                     mockMode = false;
                     qcmStart();
                 });
 
-        card("2. تمارين حسب الدروس",
-                "حل الأسئلة مع التصحيح والتفسير بعد كل إجابة",
+        card("تمارين حسب الدروس",
+                "تدرّب مع التصحيح والتفسير بعد كل إجابة",
                 "📚", () -> exerciseStart());
 
-        card("3. محاكاة البكالوريا التدريبية",
-                "اختبار بمدة 10 دقائق وعلامة في النهاية",
+        card("محاكاة البكالوريا",
+                "اختبار تجريبي بوقت تختاره ونتيجة في النهاية",
                 "⏱️", () -> mockStart());
 
-        card("4. سجل التقدم",
-                "تابع نتائجك والمواد التي تحتاج إلى تدريب",
-                 "📊", () -> qcmHistory());
+        heading("متابعة مستواك", "راجع نتائج محاولاتك السابقة");
 
-        heading("نصائح ذهبية", "خطوات بسيطة تساعدك على التقدم");
-        card("حل الاختبارات بانتظام",
+        card("سجل التقدم",
+                "تابع نتائجك والأسئلة التي تحتاج إلى مراجعتها",
+                "📊", () -> qcmHistory());
+
+        heading("نصائح للمراجعة", "عادات بسيطة تساعدك على التحسن");
+
+        card("تدرّب بانتظام",
                 "خصص وقتاً ثابتاً للتدريب كل يوم",
                 "✓", () -> {});
-        card("راجع أخطاءك وتصحيحاتك",
-                "استفد من كل خطأ حتى لا تكرره",
+
+        card("راجع التصحيحات",
+                "افهم سبب الخطأ قبل الانتقال إلى سؤال آخر",
                 "✓", () -> {});
-        card("ركز على الدروس الصعبة",
-                "وزّع وقت المراجعة حسب حاجتك",
+
+        card("نظّم مراجعتك",
+                "امنح وقتاً أكبر للدروس التي تحتاج إلى دعم",
                 "✓", () -> {});
+
         button("العودة إلى الرئيسية", () -> home());
     }
 
@@ -722,20 +898,27 @@ public class MainActivity extends Activity {
 
     void qcmStreams() {
         base("اختيار الشعبة للاختبار");
-        hero("ابدأ اختبارك", "اختر الشعبة التي تدرس فيها");
+        hero("ابدأ تدريبك", "اختر شعبتك للوصول إلى الأسئلة المناسبة");
+        heading("1 • الشعبة الدراسية", "حدد مسارك الدراسي");
+
         JSONArray list = catalog.optJSONArray("streams");
-        if (list == null) return;
-        for (int i = 0; i < list.length(); i++) {
-            final JSONObject item = list.optJSONObject(i);
-            if (item == null) continue;
-            card(item.optString("name"), "اختيار الشعبة", "🎓", () -> {
-                selectedStream = item;
-                stream = item.optString("name");
-                selectedSpecialty = "";
-                qcmSpecialties(item);
-            });
+        if (list == null || list.length() == 0) {
+            card("الشعب غير متوفرة", "تعذر تحميل قائمة الشعب حالياً",
+                    "⚠️", () -> {});
+        } else {
+            for (int i = 0; i < list.length(); i++) {
+                final JSONObject item = list.optJSONObject(i);
+                if (item == null) continue;
+                card(item.optString("name"), "متابعة إلى التخصص والمواد",
+                        "🎓", () -> {
+                    selectedStream = item;
+                    stream = item.optString("name");
+                    selectedSpecialty = "";
+                    qcmSpecialties(item);
+                });
+            }
         }
-        button("الرئيسية", () -> home());
+        button("العودة إلى التدريب", () -> trainingHome());
     }
 
     void qcmSpecialties(JSONObject item) {
@@ -744,11 +927,14 @@ public class MainActivity extends Activity {
             qcmSubjects();
             return;
         }
+
         base("اختيار التخصص");
-        hero("اختر تخصصك", stream);
+        hero("تخصصات الشعبة", stream);
+        heading("2 • اختر تخصصك", "حتى تظهر لك المواد الصحيحة");
+
         for (int i = 0; i < specialties.length(); i++) {
             final String specialty = specialties.optString(i);
-            card(specialty, "متابعة إلى المواد", "📘", () -> {
+            card(specialty, "عرض مواد هذا التخصص", "📘", () -> {
                 selectedSpecialty = specialty;
                 stream = item.optString("name") + " — " + specialty;
                 selectedStream = item;
@@ -768,18 +954,24 @@ public class MainActivity extends Activity {
     }
 
     void qcmSubjects() {
-        base("مواد اختبار QCM");
+        base("مواد الاختبار");
         hero("اختر المادة", stream);
+        heading("3 • المواد الدراسية", "المعامل ظاهر بجانب كل مادة");
+
         JSONArray list = selectedStream == null ? null :
             selectedStream.optJSONArray("subjects");
-        if (list == null) {
-            content.addView(label("قائمة المواد غير متوفرة", 15, ink, Gravity.CENTER));
+
+        if (list == null || list.length() == 0) {
+            card("المواد غير متوفرة",
+                    "تحقق من بيانات الشعبة وحاول لاحقاً",
+                    "⚠️", () -> {});
         } else {
             for (int i = 0; i < list.length(); i++) {
                 JSONObject item = list.optJSONObject(i);
                 if (item == null) continue;
                 String name = qcmSubjectName(item);
-                if (item.optBoolean("optional", false)) name += " (اختيارية)";
+                if (item.optBoolean("optional", false))
+                    name += " (اختيارية)";
                 final String chosen = name;
                 card(chosen, "المعامل: " + item.optInt("coefficient", 0),
                     "📝", () -> qcmLessons(chosen));
@@ -793,13 +985,19 @@ public class MainActivity extends Activity {
         qcmSubject = subject;
         base(mockMode ? "دروس المحاكاة" :
             exerciseMode ? "تمارين حسب الدروس" : "دروس الاختبار");
+
         hero(subject, mockMode ?
-            "اختر الدرس أو اختبر كل الأسئلة المتاحة" :
+            "اختر درساً أو ابدأ محاكاة أسئلة المادة" :
             "اختر الدرس الذي تريد التدرب فيه");
+        heading("4 • اختر نطاق التدريب",
+                "يمكنك اختيار درس محدد أو جميع أسئلة المادة");
+
         JSONArray bank = loadQcmBank();
-        java.util.LinkedHashSet<String> lessons = new java.util.LinkedHashSet<>();
+        java.util.LinkedHashSet<String> lessons =
+            new java.util.LinkedHashSet<>();
         String streamId = selectedStream == null ? "" :
             selectedStream.optString("id", "");
+
         for (int i = 0; i < bank.length(); i++) {
             JSONObject q = bank.optJSONObject(i);
             if (q == null) continue;
@@ -809,24 +1007,27 @@ public class MainActivity extends Activity {
                 if (!lesson.trim().isEmpty()) lessons.add(lesson);
             }
         }
+
         if (lessons.isEmpty()) {
-            card("بنك الأسئلة قيد الإثراء",
-                "لم نضف أسئلة مراجَعة لهذه المادة بعد. ستظهر الدروس هنا عند إضافتها.",
-                "📚", () -> {});
+            card("الأسئلة قيد الإضافة",
+                    "لم نضف أسئلة مراجَعة لهذه المادة بعد.",
+                    "📚", () -> {});
         } else {
-            card(mockMode ? "محاكاة كل أسئلة المادة" : "كل دروس المادة",
+            card(mockMode ? "محاكاة كل أسئلة المادة" : "جميع دروس المادة",
                 "عدد الأسئلة المتاحة: " + countSubjectQuestions(subject),
                 "📝", () -> qcmBegin(subject, ""));
+
             for (String lesson : lessons) {
                 card(lesson,
                     mockMode ? "محاكاة تدريبية لهذا الدرس" :
-                    exerciseMode ? "ابدأ التمارين مع الحلول المشروحة" :
+                    exerciseMode ? "تمارين مع التصحيح والتفسير" :
                     "ابدأ اختبار هذا الدرس",
                     "📖", () -> qcmBegin(subject, lesson));
             }
         }
+
         button("العودة إلى المواد", () -> qcmSubjects());
-        button("الرئيسية", () -> home());
+        button("العودة إلى التدريب", () -> trainingHome());
     }
 
     int countSubjectQuestions(String subject) {
@@ -882,16 +1083,25 @@ public class MainActivity extends Activity {
             qcmResult();
             return;
         }
+
         JSONObject q = qcmSession.optJSONObject(qcmIndex);
         if (q == null) {
             qcmIndex++;
             qcmQuestion();
             return;
         }
+
         base(mockMode ? "محاكاة البكالوريا التدريبية" :
             exerciseMode ? "تمارين حسب الدروس" : "اختبار QCM");
-        hero(qcmSubject, "السؤال " + (qcmIndex + 1) +
-            " من " + qcmSession.length());
+
+        int number = qcmIndex + 1;
+        int total = qcmSession.length();
+        hero(qcmSubject, "السؤال " + number + " من " + total);
+
+        TextView progress = label(
+            "التقدم: " + number + " / " + total,
+            13, muted, Gravity.CENTER);
+        content.addView(progress);
 
         if (mockMode) {
             long secondsLeft = mockTimeLeft / 1000L;
@@ -900,26 +1110,40 @@ public class MainActivity extends Activity {
                 secondsLeft / 60, secondsLeft % 60);
             mockTimerLabel = label(timeText, 17, gold, Gravity.CENTER);
             mockTimerLabel.setTypeface(null, Typeface.BOLD);
+            mockTimerLabel.setPadding(12, 12, 12, 12);
+            mockTimerLabel.setBackground(bg(navy2, 14));
             content.addView(mockTimerLabel);
         }
-        heading(q.optString("lesson", qcmLesson), "اقرأ السؤال جيداً ثم اختر إجابة واحدة");
-        TextView question = label(q.optString("question"), 18, ink,
-            Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        question.setPadding(16, 20, 16, 20);
+
+        heading(q.optString("lesson", qcmLesson),
+            "اقرأ السؤال جيداً ثم اختر إجابة واحدة");
+
+        TextView question = label(q.optString("question"),
+            18, ink, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        question.setPadding(18, 22, 18, 22);
         question.setBackground(bg(navy2, 18));
         content.addView(question);
+
+        heading("الاختيارات", "اضغط على الإجابة التي تراها صحيحة");
+
         JSONArray options = q.optJSONArray("options");
         if (options == null || options.length() < 2) {
-            card("سؤال غير مكتمل", "سيتم تجاوزه بعد مراجعة بنك الأسئلة.", "⚠️", () -> {
-                qcmIndex++;
-                qcmQuestion();
-            });
+            card("سؤال غير مكتمل",
+                "سيتم تجاوزه بعد مراجعة بنك الأسئلة.",
+                "⚠️", () -> {
+                    qcmIndex++;
+                    qcmQuestion();
+                });
             return;
         }
+
+        String[] letters = {"أ", "ب", "ج", "د", "هـ", "و"};
         for (int i = 0; i < options.length(); i++) {
             final int selected = i;
-            card("الخيار " + (i + 1), options.optString(i), "◉",
-                () -> qcmAnswer(selected));
+            String letter = i < letters.length ? letters[i] :
+                String.valueOf(i + 1);
+            card("الخيار " + letter, options.optString(i),
+                "◉", () -> qcmAnswer(selected));
         }
 
         if (mockMode) {
@@ -949,20 +1173,31 @@ public class MainActivity extends Activity {
 
     void qcmFeedback(JSONObject q) {
         base(exerciseMode ? "حل التمرين" : "تصحيح الإجابة");
-        hero(qcmLastCorrect ? "إجابة صحيحة ✓" : "إجابة غير صحيحة",
-            "السؤال " + (qcmIndex + 1) + " من " + qcmSession.length());
+
+        hero(qcmLastCorrect ? "إجابة صحيحة ✓" : "حاول مرة أخرى",
+            "تصحيح السؤال " + (qcmIndex + 1) +
+            " من " + qcmSession.length());
+
         JSONArray options = q.optJSONArray("options");
         int answer = q.optInt("answer", -1);
-        if (options != null && answer >= 0 && answer < options.length()) {
-            card("الإجابة الصحيحة", options.optString(answer), "✓", () -> {});
+
+        if (options != null && answer >= 0 &&
+            answer < options.length()) {
+            heading("الإجابة الصحيحة", null);
+            card(options.optString(answer),
+                "هذه هي الإجابة المعتمدة في التصحيح",
+                "✓", () -> {});
         }
-        heading("التفسير", null);
+
+        heading("التفسير", "افهم سبب صحة الإجابة");
         TextView explanation = label(
-            q.optString("explanation", "لا يوجد تفسير مضاف لهذا السؤال."),
+            q.optString("explanation",
+                "لا يوجد تفسير مضاف لهذا السؤال."),
             15, ink, Gravity.RIGHT);
-        explanation.setPadding(14, 14, 14, 14);
+        explanation.setPadding(16, 18, 16, 18);
         explanation.setBackground(bg(navy2, 16));
         content.addView(explanation);
+
         button("السؤال التالي", () -> {
             qcmIndex++;
             qcmQuestion();
@@ -974,12 +1209,18 @@ public class MainActivity extends Activity {
             mockResult();
             return;
         }
+
         int total = qcmSession.length();
-        double mark = total == 0 ? 0 : (qcmCorrect * 20.0 / total);
-        String result = String.format(java.util.Locale.US, "%.2f", mark);
+        double mark = total == 0 ? 0 :
+            (qcmCorrect * 20.0 / total);
+        String result = String.format(
+            java.util.Locale.US, "%.2f", mark);
+
         String record = stream + " | " + qcmSubject + " | " +
             (qcmLesson.isEmpty() ? "كل الدروس" : qcmLesson) +
-            " | " + qcmCorrect + "/" + total + " | " + result + "/20";
+            " | " + qcmCorrect + "/" + total + " | " +
+            result + "/20";
+
         android.content.SharedPreferences prefs =
             getSharedPreferences("qcm_progress", MODE_PRIVATE);
         String old = prefs.getString("history", "");
@@ -987,12 +1228,19 @@ public class MainActivity extends Activity {
             record + (old.isEmpty() ? "" : "\n" + old)).apply();
 
         base("نتيجة الاختبار");
-        hero("أحسنت، انتهى الاختبار", qcmSubject);
-        card("علامتك", result + " / 20", "🏆", () -> {});
-        card("الإجابات الصحيحة", qcmCorrect + " من " + total, "✓", () -> {});
-        card("الإجابات الخاطئة", (total - qcmCorrect) + " من " + total,
+        hero("انتهى الاختبار بنجاح", qcmSubject);
+
+        heading("نتيجتك النهائية", "علامتك محسوبة على 20");
+        card("العلامة", result + " / 20", "🏆", () -> {});
+        card("الإجابات الصحيحة",
+            qcmCorrect + " من " + total, "✓", () -> {});
+        card("الإجابات الخاطئة",
+            (total - qcmCorrect) + " من " + total,
             "✦", () -> {});
-        button("إعادة الاختبار", () -> qcmBegin(qcmSubject, qcmLesson));
+
+        heading("ماذا تريد أن تفعل الآن؟", null);
+        button("إعادة الاختبار",
+            () -> qcmBegin(qcmSubject, qcmLesson));
         button("اختيار مادة أخرى", () -> qcmSubjects());
         button("سجل التقدم", () -> qcmHistory());
         button("الرئيسية", () -> home());
@@ -1008,14 +1256,16 @@ public class MainActivity extends Activity {
 
         for (int i = 0; i < total; i++) {
             JSONObject q = qcmSession.optJSONObject(i);
-            int selected = i < mockAnswers.length ? mockAnswers[i] : -1;
+            int selected = i < mockAnswers.length ?
+                mockAnswers[i] : -1;
             if (selected >= 0) answered++;
             if (q != null && selected == q.optInt("answer", -2))
                 correct++;
         }
 
         double mark = total == 0 ? 0 : correct * 20.0 / total;
-        String result = String.format(java.util.Locale.US, "%.2f", mark);
+        String result = String.format(
+            java.util.Locale.US, "%.2f", mark);
 
         String record = stream + " | " + qcmSubject + " | " +
             (qcmLesson.isEmpty() ? "كل الدروس" : qcmLesson) +
@@ -1029,45 +1279,65 @@ public class MainActivity extends Activity {
 
         base("نتيجة المحاكاة التدريبية");
         hero("انتهت المحاكاة", qcmSubject);
-        card("علامتك", result + " / 20", "🏆", () -> {});
-        card("الإجابات الصحيحة", correct + " من " + total, "✓", () -> {});
-        card("الإجابات الخاطئة", (answered - correct) + " من " + total,
-            "✦", () -> {});
-        card("الأسئلة غير المجابة", (total - answered) + " من " + total,
-            "○", () -> {});
 
-        heading("التصحيح", "راجع الإجابة الصحيحة والتفسير لكل سؤال");
+        heading("النتيجة النهائية", "علامتك محسوبة على 20");
+        card("العلامة", result + " / 20", "🏆", () -> {});
+        card("الإجابات الصحيحة",
+            correct + " من " + total, "✓", () -> {});
+        card("الإجابات الخاطئة",
+            (answered - correct) + " من " + total, "✦", () -> {});
+        card("الأسئلة غير المجابة",
+            (total - answered) + " من " + total, "○", () -> {});
+
+        heading("التصحيح المفصل",
+            "راجع إجابتك والإجابة الصحيحة وتفسير كل سؤال");
+
         for (int i = 0; i < total; i++) {
             JSONObject q = qcmSession.optJSONObject(i);
             if (q == null) continue;
+
             JSONArray options = q.optJSONArray("options");
             int answer = q.optInt("answer", -1);
-            int selected = i < mockAnswers.length ? mockAnswers[i] : -1;
+            int selected = i < mockAnswers.length ?
+                mockAnswers[i] : -1;
 
-            heading("السؤال " + (i + 1), q.optString("lesson", ""));
-            TextView question = label(q.optString("question"),
-                15, ink, Gravity.RIGHT);
+            heading("السؤال " + (i + 1),
+                q.optString("lesson", "عام"));
+
+            TextView question = label(
+                q.optString("question"), 16, ink, Gravity.RIGHT);
+            question.setPadding(14, 16, 14, 16);
+            question.setBackground(bg(navy2, 14));
             content.addView(question);
 
             if (selected >= 0 && options != null &&
                 selected < options.length()) {
-                card("إجابتك", options.optString(selected),
+                card("إجابتك",
+                    options.optString(selected),
                     selected == answer ? "✓" : "✗", () -> {});
             } else {
-                card("إجابتك", "لم تجب عن هذا السؤال", "○", () -> {});
+                card("إجابتك", "لم تجب عن هذا السؤال",
+                    "○", () -> {});
             }
 
-            if (options != null && answer >= 0 && answer < options.length())
-                card("الإجابة الصحيحة", options.optString(answer), "✓", () -> {});
+            if (options != null && answer >= 0 &&
+                answer < options.length()) {
+                card("الإجابة الصحيحة",
+                    options.optString(answer), "✓", () -> {});
+            }
 
             TextView explanation = label(
-                q.optString("explanation", "لا يوجد تفسير مضاف."),
+                q.optString("explanation",
+                    "لا يوجد تفسير مضاف لهذا السؤال."),
                 14, ink, Gravity.RIGHT);
+            explanation.setPadding(14, 14, 14, 14);
             explanation.setBackground(bg(navy2, 14));
             content.addView(explanation);
         }
 
-        button("إعادة المحاكاة", () -> qcmBegin(qcmSubject, qcmLesson));
+        heading("الخطوة التالية", null);
+        button("إعادة المحاكاة",
+            () -> qcmBegin(qcmSubject, qcmLesson));
         button("اختيار مادة أخرى", () -> qcmSubjects());
         button("العودة إلى التدريب", () -> trainingHome());
         button("الرئيسية", () -> home());
@@ -1075,19 +1345,75 @@ public class MainActivity extends Activity {
 
     void qcmHistory() {
         base("سجل التقدم");
-        hero("نتائج اختباراتك", "تُحفظ النتائج على هذا الجهاز");
-        String history = getSharedPreferences("qcm_progress", MODE_PRIVATE)
-            .getString("history", "");
-        if (history.isEmpty()) {
+        hero("مسيرتك الدراسية", "تابع نتائج اختباراتك ومحاكاة البكالوريا");
+
+        android.content.SharedPreferences qcmPrefs =
+            getSharedPreferences("qcm_progress", MODE_PRIVATE);
+        android.content.SharedPreferences mockPrefs =
+            getSharedPreferences("mock_progress", MODE_PRIVATE);
+
+        String qcmHistory = qcmPrefs.getString("history", "");
+        String mockHistory = mockPrefs.getString("history", "");
+
+        heading("نتائج اختبارات QCM", "نتائج التدريبات العادية");
+
+        if (qcmHistory.trim().isEmpty()) {
             card("لا توجد نتائج بعد",
-                "أكمل اختبار QCM لتظهر نتيجتك هنا.", "📊", () -> {});
+                "أكمل اختباراً لتظهر نتيجتك هنا.",
+                "📊", () -> {});
         } else {
-            for (String line : history.split("\n")) {
-                card(line, "نتيجة اختبار محفوظة", "📊", () -> {});
+            String[] records = qcmHistory.split("\n");
+            for (String line : records) {
+                if (line.trim().isEmpty()) continue;
+                String[] parts = line.split("\\|", -1);
+
+                String title = parts.length > 1 ?
+                    parts[1].trim() : "اختبار محفوظ";
+                String details = parts.length > 0 ?
+                    parts[0].trim() : "";
+
+                if (parts.length > 2)
+                    details += " • " + parts[2].trim();
+                if (parts.length > 3)
+                    details += " • " + parts[3].trim();
+                if (parts.length > 4)
+                    details += " • " + parts[4].trim();
+
+                card(title, details, "📊", () -> {});
             }
         }
-        button("اختبر معلوماتك", () -> qcmStart());
+
+        heading("نتائج المحاكاة", "محاكاة الاختبار مع الوقت المحدد");
+
+        if (mockHistory.trim().isEmpty()) {
+            card("لا توجد محاكاة محفوظة",
+                "ابدأ محاكاة تدريبية لتظهر نتائجها هنا.",
+                "⏱️", () -> {});
+        } else {
+            String[] records = mockHistory.split("\n");
+            for (String line : records) {
+                if (line.trim().isEmpty()) continue;
+                String[] parts = line.split("\\|", -1);
+
+                String title = parts.length > 1 ?
+                    parts[1].trim() : "محاكاة محفوظة";
+                String details = parts.length > 0 ?
+                    parts[0].trim() : "";
+
+                if (parts.length > 2)
+                    details += " • " + parts[2].trim();
+                if (parts.length > 3)
+                    details += " • " + parts[3].trim();
+                if (parts.length > 4)
+                    details += " • " + parts[4].trim();
+
+                card(title, details, "🏆", () -> {});
+            }
+        }
+
+        button("ابدأ اختباراً جديداً", () -> qcmStart());
         button("العودة إلى التدريب", () -> trainingHome());
+        button("الرئيسية", () -> home());
     }
 
     void trainingPage(String title, String subtitle, String detail) {
@@ -1103,24 +1429,36 @@ public class MainActivity extends Activity {
         button("الرئيسية", () -> home());
     }
 
+
     void archiveHome() {
         base("مواضيع البكالوريا");
-        hero("أرشيف البكالوريا", "اختر الشعبة لعرض المواضيع والتصحيحات من 2008 إلى 2026");
-        String[] names = {"علوم تجريبية", "رياضيات", "تقني رياضي", "تسيير واقتصاد", "آداب وفلسفة", "لغات أجنبية"};
+        hero("أرشيف البكالوريا", "مواضيع وتصحيحات من 2008 إلى 2026");
+        heading("اختر شعبتك", "تصفح مواضيع البكالوريا حسب الشعبة والسنة");
+
+        String[] names = {"علوم تجريبية", "رياضيات", "تقني رياضي",
+            "تسيير واقتصاد", "آداب وفلسفة", "لغات أجنبية"};
         String[] icons = {"🧬", "📐", "⚙️", "📊", "📚", "🌍"};
+
         for (int i = 0; i < names.length; i++) {
             final String selected = names[i];
-            card(selected, "مواضيع البكالوريا حسب السنوات", icons[i], () -> archiveYears(selected));
+            card(selected, "عرض السنوات والمواضيع والتصحيحات",
+                icons[i], () -> archiveYears(selected));
         }
+
         button("الرئيسية", () -> home());
     }
 
+
     void archiveYears(String chosenStream) {
         base("سنوات البكالوريا");
-        hero(chosenStream, "اختر السنة من 2008 إلى 2026");
-        for (int year = 2008; year <= 2026; year++) {
+        hero(chosenStream, "اختر السنة لعرض المواضيع والتصحيحات");
+        heading("السنوات المتاحة", "الأحدث أولاً");
+
+        int count = 0;
+        for (int year = 2026; year >= 2008; year--) {
             final int selectedYear = year;
             boolean found = false;
+
             for (int i = 0; i < bacArchive.length(); i++) {
                 JSONObject item = bacArchive.optJSONObject(i);
                 if (item != null && item.optInt("year") == year &&
@@ -1129,16 +1467,27 @@ public class MainActivity extends Activity {
                     break;
                 }
             }
+
             if (found) {
-                card("بكالوريا " + year, "عرض مواضيع وتصحيحات هذه السنة", "📅",
-                    () -> archiveSubjects(selectedYear, chosenStream));
+                count++;
+                card("بكالوريا " + year,
+                    "مواضيع المواد والتصحيحات النموذجية",
+                    "📅", () -> archiveSubjects(selectedYear, chosenStream));
             }
         }
+
+        if (count == 0) {
+            card("لا توجد سنوات متاحة",
+                "لم نعثر على أرشيف لهذه الشعبة حالياً.", "📂", () -> {});
+        }
+
         button("العودة إلى الشعب", () -> archiveHome());
     }
 
+
     void archiveSubjects(int year, String chosenStream) {
         JSONObject record = null;
+
         for (int i = 0; i < bacArchive.length(); i++) {
             JSONObject item = bacArchive.optJSONObject(i);
             if (item != null && item.optInt("year") == year &&
@@ -1147,30 +1496,54 @@ public class MainActivity extends Activity {
                 break;
             }
         }
+
         base("مواد " + year);
         hero("بكالوريا " + year, chosenStream);
+
         if (record == null) {
-            card("الأرشيف غير متاح", "لم نعثر على بيانات هذه السنة", "!", () -> {});
-            button("رجوع", () -> archiveYears(chosenStream));
+            card("الأرشيف غير متاح",
+                "لم نعثر على بيانات هذه السنة.", "⚠️", () -> {});
+            button("العودة إلى السنوات",
+                () -> archiveYears(chosenStream));
             return;
         }
+
         JSONArray subjects = record.optJSONArray("subjects");
-        if (subjects != null) {
+        heading("مواد الامتحان",
+            "اختر مادة لفتح الموضوع والتصحيح أو تحميلهما");
+
+        if (subjects != null && subjects.length() > 0) {
+            card("عدد المواد", subjects.length() + " مادة متاحة",
+                "📚", () -> {});
+
             for (int i = 0; i < subjects.length(); i++) {
                 JSONObject subject = subjects.optJSONObject(i);
                 if (subject == null) continue;
                 final JSONObject selected = subject;
                 card(subject.optString("name", "مادة"),
-                    "عرض الموضوع والتصحيح والتحميل", "📄",
+                    "الموضوع • التصحيح • تحميل PDF", "📄",
                     () -> archiveSubject(selected, year, chosenStream));
             }
+
+            dividerLine:
+            {
+                View line = new View(this);
+                line.setBackgroundColor(Color.rgb(48, 66, 91));
+                LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(-1, 1);
+                lp.setMargins(0, 12, 0, 12);
+                content.addView(line, lp);
+            }
+
+            button("تحميل جميع ملفات سنة " + year,
+                () -> confirmDownloadAll(subjects, year));
+        } else {
+            card("لا توجد مواد",
+                "لم تتم إضافة مواد لهذه السنة بعد.", "📂", () -> {});
         }
-        if (subjects != null) {
-            final JSONArray batch = subjects;
-            button("تحميل جميع مواضيع وتصحيحات " + year + " دفعة واحدة",
-                () -> confirmDownloadAll(batch, year));
-        }
-        button("السنوات", () -> archiveYears(chosenStream));
+
+        button("العودة إلى السنوات",
+            () -> archiveYears(chosenStream));
     }
 
     void confirmDownloadAll(JSONArray subjects, int year) {
@@ -1370,28 +1743,49 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+
     void archiveSubject(JSONObject subject, int year, String chosenStream) {
         String name = subject.optString("name", "المادة");
         base(name);
         hero("بكالوريا " + year, chosenStream);
-        heading("الموضوع", null);
+        heading("ملفات المادة", "اختر الملف الذي تريد تحميله أو فتحه");
+
+        card("المادة المختارة", name,
+            "📘", () -> {});
+
+        heading("1. موضوع البكالوريا", "ملف الأسئلة والتمارين");
         archivePdfButton(subject, "topic", year, "الموضوع");
-        heading("التصحيح النموذجي", null);
+
+        heading("2. التصحيح النموذجي", "الإجابة والتصحيح الرسمي");
         archivePdfButton(subject, "correction", year, "التصحيح");
-        button("العودة إلى المواد", () -> archiveSubjects(year, chosenStream));
+
+        button("العودة إلى مواد البكالوريا",
+            () -> archiveSubjects(year, chosenStream));
     }
+
 
     void archivePdfButton(JSONObject subject, String kind, int year, String title) {
         boolean valid = subject.optBoolean(kind + "_pdf_valid", false);
         String url = subject.optString(kind + "_pdf", "");
+
         if (!valid || url.isEmpty()) {
             card(title + " غير متاح حالياً",
-                "لم يتم التحقق من ملف PDF لهذا الجزء", "⚠️", () -> {});
+                "لم يتم التحقق من ملف PDF لهذا الجزء بعد.",
+                "⚠️", () -> {});
             return;
         }
-        String key = "bac_" + year + "_" + subject.optString("name") + "_" + kind;
-        button("تحميل " + title + " PDF", () -> downloadArchivePdf(url, key, year, title));
-        button("فتح " + title + " المحمّل", () -> openArchivePdf(key));
+
+        String key = "bac_" + year + "_" +
+            subject.optString("name") + "_" + kind;
+
+        card(title + " جاهز",
+            "يمكنك تحميل الملف أو فتح النسخة المحمّلة.",
+            "📄", () -> {});
+
+        button("تحميل " + title + " PDF",
+            () -> downloadArchivePdf(url, key, year, title));
+        button("فتح " + title + " المحمّل",
+            () -> openArchivePdf(key));
     }
 
     void openArchivePdf(String key) {
@@ -1418,14 +1812,21 @@ public class MainActivity extends Activity {
 
 
 
+
     void downloadsHome() {
         base("ملفاتي المحمّلة");
-        hero("أرشيفك على الهاتف", "الملفات التي حمّلتها من باك في جيب");
-        button("تحديث القائمة", () -> downloadsHome());
+        hero("أرشيفك على الهاتف",
+            "كل ملفات البكالوريا التي حمّلتها من التطبيق");
+        heading("إدارة التنزيلات", "حدّث القائمة لمتابعة آخر الملفات");
+
+        button("تحديث قائمة الملفات", () -> downloadsHome());
 
         DownloadManager manager =
             (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
         int shown = 0;
+        int completed = 0;
+        int running = 0;
+        int failed = 0;
 
         try (Cursor cursor = manager.query(new DownloadManager.Query())) {
             if (cursor != null && cursor.moveToFirst()) {
@@ -1454,20 +1855,25 @@ public class MainActivity extends Activity {
                     if (status == DownloadManager.STATUS_SUCCESSFUL) {
                         state = "مكتمل • اضغط لفتح PDF";
                         emoji = "✅";
+                        completed++;
                     } else if (status == DownloadManager.STATUS_RUNNING) {
                         state = "جارٍ التحميل";
                         emoji = "📥";
+                        running++;
                     } else if (status == DownloadManager.STATUS_PENDING ||
                                status == DownloadManager.STATUS_PAUSED) {
                         state = "في الانتظار أو متوقف مؤقتاً";
                         emoji = "⏳";
+                        running++;
                     } else {
                         state = "فشل التحميل";
                         emoji = "⚠️";
+                        failed++;
                     }
 
                     final long downloadId = id;
                     final int downloadStatus = status;
+                    final String downloadState = state;
                     String displayTitle = title == null || title.isEmpty()
                         ? "ملف بكالوريا" : title;
 
@@ -1475,22 +1881,31 @@ public class MainActivity extends Activity {
                         if (downloadStatus == DownloadManager.STATUS_SUCCESSFUL) {
                             openArchivePdfById(downloadId);
                         } else {
-                            Toast.makeText(this, state, Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, downloadState,
+                                Toast.LENGTH_LONG).show();
                         }
                     });
                     shown++;
                 } while (cursor.moveToNext());
             }
         } catch (Exception e) {
-            Toast.makeText(this, "تعذر قراءة سجل التنزيلات", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "تعذر قراءة سجل التنزيلات",
+                Toast.LENGTH_LONG).show();
         }
+
+        heading("ملخص التنزيلات", "حالة الملفات الموجودة في سجل التطبيق");
+        card("إجمالي الملفات", shown + " ملف", "📂", () -> {});
+        card("ملفات مكتملة", completed + " ملف", "✅", () -> {});
+        card("قيد الانتظار أو التحميل", running + " ملف", "📥", () -> {});
+        card("ملفات فاشلة", failed + " ملف", "⚠️", () -> {});
 
         if (shown == 0) {
             card("لا توجد ملفات ظاهرة",
-                 "إذا كانت الملفات في تطبيق التنزيلات، حدّث القائمة أو تحقق من سجل التحميل.",
-                 "📂", () -> archiveHome());
+                "حمّل موضوعاً أو تصحيحاً من أرشيف البكالوريا لتظهر الملفات هنا.",
+                "📂", () -> archiveHome());
         }
 
+        button("فتح أرشيف البكالوريا", () -> archiveHome());
         button("الرئيسية", () -> home());
     }
 
