@@ -17,6 +17,8 @@ import android.widget.*;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
@@ -1180,51 +1182,149 @@ public class MainActivity extends Activity {
             .show();
     }
 
+
+    String fetchEddirasaCookie(String originalUrl) throws Exception {
+        URL firstUrl = new URL(originalUrl);
+        HttpURLConnection first = (HttpURLConnection) firstUrl.openConnection();
+        first.setInstanceFollowRedirects(false);
+        first.setConnectTimeout(15000);
+        first.setReadTimeout(15000);
+        first.setRequestMethod("GET");
+        int firstCode = first.getResponseCode();
+        String redirect = first.getHeaderField("Location");
+        first.disconnect();
+
+        if (redirect == null || redirect.isEmpty()) {
+            throw new Exception("لم يتم العثور على تحويل Cookie");
+        }
+
+        URL secondUrl = new URL(firstUrl, redirect);
+        HttpURLConnection second = (HttpURLConnection) secondUrl.openConnection();
+        second.setInstanceFollowRedirects(false);
+        second.setConnectTimeout(15000);
+        second.setReadTimeout(15000);
+        second.setRequestMethod("GET");
+        second.getResponseCode();
+
+        String setCookie = second.getHeaderField("Set-Cookie");
+        second.disconnect();
+
+        if (setCookie == null || setCookie.isEmpty()) {
+            throw new Exception("الموقع لم يرسل Cookie");
+        }
+
+        return setCookie.split(";", 2)[0].trim();
+    }
+
+    long enqueueArchivePdf(DownloadManager manager, String url,
+                           String fileName, String title, int year,
+                           String cookie) {
+        DownloadManager.Request request =
+                new DownloadManager.Request(Uri.parse(url));
+        request.addRequestHeader("Cookie", cookie);
+        request.setTitle("باك في جيب - " + title + " " + year);
+        request.setDescription("جارٍ تحميل ملف البكالوريا");
+        request.setMimeType("application/pdf");
+        request.setNotificationVisibility(
+                DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        request.setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_DOWNLOADS, fileName);
+        return manager.enqueue(request);
+    }
+
     void downloadAllYear(JSONArray subjects, int year) {
-        try {
-            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            android.content.SharedPreferences.Editor editor =
-                getSharedPreferences("bac_archive_downloads", MODE_PRIVATE).edit();
+        Toast.makeText(this, "جارٍ تجهيز روابط التحميل...", Toast.LENGTH_SHORT).show();
+
+        new Thread(() -> {
             int queued = 0;
             int unavailable = 0;
-
-            for (int i = 0; i < subjects.length(); i++) {
-                JSONObject subject = subjects.optJSONObject(i);
-                if (subject == null) continue;
-                String name = subject.optString("name", "subject");
-
-                for (String kind : new String[]{"topic", "correction"}) {
-                    String url = subject.optString(kind + "_pdf", "");
-                    if (!subject.optBoolean(kind + "_pdf_valid", false) || url.isEmpty()) {
-                        unavailable++;
-                        continue;
+            try {
+                String firstPdf = null;
+                for (int i = 0; i < subjects.length() && firstPdf == null; i++) {
+                    JSONObject subject = subjects.optJSONObject(i);
+                    if (subject == null) continue;
+                    for (String kind : new String[]{"topic", "correction"}) {
+                        String candidate = subject.optString(kind + "_pdf", "");
+                        if (subject.optBoolean(kind + "_pdf_valid", false)
+                                && !candidate.isEmpty()) {
+                            firstPdf = candidate;
+                            break;
+                        }
                     }
-
-                    String key = "bac_" + year + "_" + name + "_" + kind;
-                    String fileName = "BAC_" + year + "_" + i + "_" + kind + ".pdf";
-                    DownloadManager.Request request =
-                        new DownloadManager.Request(Uri.parse(url));
-                    request.setTitle("باك في جيب - " + name);
-                    request.setDescription("أرشيف البكالوريا " + year);
-                    request.setMimeType("application/pdf");
-                    request.setNotificationVisibility(
-                        DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                    request.setDestinationInExternalPublicDir(
-                        Environment.DIRECTORY_DOWNLOADS, fileName);
-
-                    long id = manager.enqueue(request);
-                    editor.putLong(key, id);
-                    queued++;
                 }
-            }
 
-            editor.apply();
-            Toast.makeText(this,
-                "بدأ تحميل " + queued + " ملف. غير المتاح: " + unavailable,
-                Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "تعذر بدء التحميل الجماعي", Toast.LENGTH_LONG).show();
-        }
+                if (firstPdf == null) throw new Exception("لا توجد ملفات متاحة");
+
+                String cookie = fetchEddirasaCookie(firstPdf);
+                DownloadManager manager = (DownloadManager)
+                        getSystemService(DOWNLOAD_SERVICE);
+                android.content.SharedPreferences.Editor editor =
+                        getSharedPreferences("bac_archive_downloads", MODE_PRIVATE).edit();
+
+                for (int i = 0; i < subjects.length(); i++) {
+                    JSONObject subject = subjects.optJSONObject(i);
+                    if (subject == null) continue;
+                    String name = subject.optString("name", "subject");
+
+                    for (String kind : new String[]{"topic", "correction"}) {
+                        String url = subject.optString(kind + "_pdf", "");
+                        if (!subject.optBoolean(kind + "_pdf_valid", false)
+                                || url.isEmpty()) {
+                            unavailable++;
+                            continue;
+                        }
+
+                        String key = "bac_" + year + "_" + name + "_" + kind;
+                        String fileName = "BAC_" + year + "_" + i + "_" + kind + ".pdf";
+                        long id = enqueueArchivePdf(manager, url, fileName,
+                                name, year, cookie);
+                        editor.putLong(key, id);
+                        queued++;
+                    }
+                }
+                editor.apply();
+
+                final int total = queued;
+                final int missing = unavailable;
+                runOnUiThread(() -> Toast.makeText(this,
+                        "بدأ تحميل " + total + " ملف. غير المتاح: " + missing,
+                        Toast.LENGTH_LONG).show());
+
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "تعذر تجهيز التحميل: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    void downloadArchivePdf(String url, String key, int year, String title) {
+        Toast.makeText(this, "جارٍ تجهيز ملف PDF...", Toast.LENGTH_SHORT).show();
+
+        new Thread(() -> {
+            try {
+                String cookie = fetchEddirasaCookie(url);
+                DownloadManager manager = (DownloadManager)
+                        getSystemService(DOWNLOAD_SERVICE);
+                String fileName = "BAC_" + year + "_" + title + "_"
+                        + System.currentTimeMillis() + ".pdf";
+
+                long id = enqueueArchivePdf(manager, url, fileName,
+                        title, year, cookie);
+
+                getSharedPreferences("bac_archive_downloads", MODE_PRIVATE)
+                        .edit().putLong(key, id).apply();
+
+                runOnUiThread(() -> Toast.makeText(this,
+                        "بدأ التحميل. ستجد الملف في مجلد Download",
+                        Toast.LENGTH_LONG).show());
+
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "تعذر تجهيز التحميل: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
     }
 
     void archiveSubject(JSONObject subject, int year, String chosenStream) {
@@ -1249,25 +1349,6 @@ public class MainActivity extends Activity {
         String key = "bac_" + year + "_" + subject.optString("name") + "_" + kind;
         button("تحميل " + title + " PDF", () -> downloadArchivePdf(url, key, year, title));
         button("فتح " + title + " المحمّل", () -> openArchivePdf(key));
-    }
-
-    void downloadArchivePdf(String url, String key, int year, String title) {
-        try {
-            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            String fileName = "BAC_" + year + "_" + title + "_" + System.currentTimeMillis() + ".pdf";
-            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-            request.setTitle("باك في جيب - " + title + " " + year);
-            request.setDescription("جارٍ تحميل ملف البكالوريا");
-            request.setMimeType("application/pdf");
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
-            long id = manager.enqueue(request);
-            getSharedPreferences("bac_archive_downloads", MODE_PRIVATE)
-                .edit().putLong(key, id).apply();
-            Toast.makeText(this, "بدأ التحميل. ستجد الملف في مجلد Download", Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "تعذر بدء التحميل، تحقق من اتصال الإنترنت", Toast.LENGTH_LONG).show();
-        }
     }
 
     void openArchivePdf(String key) {
