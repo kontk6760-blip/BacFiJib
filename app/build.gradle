@@ -4,12 +4,12 @@ plugins {
 
 android {
     namespace 'dz.bacfijib.app'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'dz.bacfijib.app'
         minSdk 23
-        targetSdk 35
+        targetSdk 36
         versionCode 24
         versionName '3.3'
     }
