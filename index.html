@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>باك في جيب — ISSA • YOYO</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root { --bg:#0b1120; --surface:#111827; --surface-2:#1e293b; --surface-3:#0f172a; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --border:rgba(148,163,184,0.18); --radius:16px; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif; background:radial-gradient(circle at top right,#172554 0%,var(--bg) 52%); color:var(--text); min-height:100vh; line-height:1.75; padding-bottom:48px; }
+    .container { max-width:1120px; margin:0 auto; padding:20px 16px; }
+    header { background:rgba(17,24,39,0.92); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; margin-bottom:18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; }
+    .brand-box { display:flex; align-items:center; gap:14px; }
+    .brand-logo { width:52px; height:52px; border-radius:14px; background:linear-gradient(135deg,#2563eb,#0ea5e9); display:grid; place-items:center; font-weight:800; font-size:1.15rem; color:#fff; }
+    .brand-title { font-size:1.35rem; font-weight:800; }
+    .brand-sub { color:var(--muted); font-size:0.9rem; }
+    .stream-bar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    select,input,button { font-family:inherit; color:var(--text); }
+    select,input[type="number"],input[type="text"] { background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:9px 12px; font-size:0.95rem; outline:none; }
+    .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px; }
+    @media (max-width:680px) { .tabs { grid-template-columns:repeat(2,1fr); } }
+    .tab-btn { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px; font-weight:700; font-size:0.95rem; cursor:pointer; }
+    .tab-btn.active { background:linear-gradient(135deg,#0284c7,#2563eb); border-color:transparent; color:#fff; }
+    .panel { display:none; background:rgba(17,24,39,0.94); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+    .panel.active { display:block; }
+    .section-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+    .badge { display:inline-block; background:rgba(56,189,248,0.14); color:var(--accent); border:1px solid rgba(56,189,248,0.35); padding:4px 10px; border-radius:999px; font-size:0.82rem; font-weight:700; }
+    .grid-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(295px,1fr)); gap:14px; }
+    .card { background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+    .card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .card-title { font-size:1.06rem; font-weight:800; }
+    .coeff-tag { background:rgba(34,197,94,0.16); color:#4ade80; border-radius:8px; padding:2px 8px; font-size:0.8rem; font-weight:700; white-space:nowrap; }
+    .lesson-btn { width:100%; text-align:right; background:var(--surface-3); border:1px solid var(--border); border-radius:10px; padding:9px 12px; font-size:0.9rem; font-weight:600; cursor:pointer; }
+    .lesson-btn:hover { border-color:var(--accent); color:var(--accent); }
+    .lesson-stack { display:flex; flex-direction:column; gap:7px; }
+    .reader-box { margin-top:20px; background:var(--surface-3); border:1px solid rgba(56,189,248,0.45); border-radius:14px; padding:18px; display:none; }
+    .reader-box.open { display:block; }
+    .reader-header { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+    .reader-body { white-space:pre-line; font-size:0.97rem; color:#e2e8f0; }
+    .calc-table { width:100%; border-collapse:collapse; margin-bottom:16px; font-size:0.92rem; }
+    .calc-table th,.calc-table td { border-bottom:1px solid var(--border); padding:10px 8px; text-align:right; }
+    .calc-table th { color:var(--muted); font-weight:700; }
+    .calc-table input[type="number"] { width:82px; padding:6px 8px; text-align:center; }
+    .extras-box { display:flex; flex-wrap:wrap; gap:16px; background:var(--surface-2); padding:14px; border-radius:12px; margin-bottom:16px; border:1px solid var(--border); }
+    .result-box { background:linear-gradient(135deg,rgba(14,165,233,0.18),rgba(34,197,94,0.14)); border:1px solid rgba(56,189,248,0.4); border-radius:14px; padding:18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+    .gpa-value { font-size:2rem; font-weight:900; color:#38bdf8; }
+    .btn { background:#2563eb; color:#fff; border:none; border-radius:10px; padding:9px 15px; font-weight:700; cursor:pointer; }
+    .btn.secondary { background:var(--surface-2); border:1px solid var(--border); }
+    .btn.danger { background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid rgba(239,68,68,0.35); }
+    .timer-box { text-align:center; padding:24px 12px; }
+    .timer-display { font-size:clamp(3rem,10vw,4.8rem); font-weight:900; margin:14px 0; color:var(--accent); }
+    .timer-controls { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .task-form { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    .task-form input[type="text"] { flex:1; min-width:210px; }
+    .task-list { list-style:none; display:flex; flex-direction:column; gap:10px; }
+    .task-item { background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .task-left { display:flex; align-items:center; gap:10px; }
+    .task-done { text-decoration:line-through; color:var(--muted); }
+    .note { font-size:0.85rem; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand-box">
+        <div class="brand-logo">YY</div>
+        <div>
+          <div class="brand-title">باك في جيب</div>
+          <div class="brand-sub">إعداد ISSA • YOYO — دروس كاملة لكل الشعب</div>
+        </div>
+      </div>
+      <div class="stream-bar">
+        <label for="streamSelect" class="badge">الشعبة:</label>
+        <select id="streamSelect">
+          <option value="sci">علوم تجريبية</option>
+          <option value="math">رياضيات</option>
+          <option value="tech">تقني رياضي</option>
+          <option value="gest">تسيير واقتصاد</option>
+          <option value="lit">آداب وفلسفة</option>
+          <option value="lang">لغات أجنبية</option>
+        </select>
+        <select id="techBranchSelect" style="display:none;">
+          <option value="هندسة كهربائية">هندسة كهربائية</option>
+          <option value="هندسة ميكانيكية">هندسة ميكانيكية</option>
+          <option value="هندسة مدنية">هندسة مدنية</option>
+          <option value="هندسة الطرائق">هندسة الطرائق</option>
+        </select>
+      </div>
+    </header>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="curriculum">الدروس والمواد</button>
+      <button class="tab-btn" data-tab="calculator">حاسبة المعدل</button>
+      <button class="tab-btn" data-tab="pomodoro">مؤقت بومودورو</button>
+      <button class="tab-btn" data-tab="tasks">قائمة المهام</button>
+    </nav>
+    <section id="curriculum" class="panel active">
+      <div class="section-head">
+        <div><h2 id="currHeading">مواد ودروس الشعبة</h2><p class="note" id="currSub"></p></div>
+        <input type="text" id="searchSubject" placeholder="ابحث عن درس أو مادة..." />
+      </div>
+      <div id="curriculumGrid" class="grid-cards"></div>
+      <div id="lessonReader" class="reader-box">
+        <div class="reader-header">
+          <div><span class="badge" id="readerSubjectBadge">المادة</span><h3 id="readerTitle" style="margin-top:6px;">عنوان الدرس</h3></div>
+          <button type="button" class="btn secondary" id="closeReaderBtn">إغلاق الدرس</button>
+        </div>
+        <div id="readerContent" class="reader-body"></div>
+      </div>
+    </section>
+    <section id="calculator" class="panel">
+      <div class="section-head">
+        <div><h2>حاسبة معدل البكالوريا</h2><p class="note">أدخل علاماتك (من 0 إلى 20) وسيُحسب المعدل تلقائياً حسب معاملات الشعبة المختارة.</p></div>
+        <button type="button" class="btn secondary" id="resetGradesBtn">تصفير العلامات</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="calc-table"><thead><tr><th>المادة</th><th>المعامل</th><th>العلامة / 20</th><th>المجموع</th></tr></thead><tbody id="gradesBody"></tbody></table>
+      </div>
+      <div class="extras-box">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="sportCheck" /><span>التربية البدنية والرياضية (فوق 10 يُضاف الفارق × 1)</span></label>
+        <div id="sportGradeBox" style="display:none;align-items:center;gap:8px;"><span>العلامة:</span><input type="number" id="sportGrade" min="0" max="20" step="0.25" value="15" style="width:80px;" /></div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="amazighCheck" /><span>اللغة الأمازيغية (فوق 10 يُضاف الفارق × 2)</span></label>
+        <div id="amazighGradeBox" style="display:none;align-items:center;gap:8px;"><span>العلامة:</span><input type="number" id="amazighGrade" min="0" max="20" step="0.25" value="14" style="width:80px;" /></div>
+      </div>
+      <div class="result-box">
+        <div><div class="note">المعدل التقديري للبكالوريا</div><div class="gpa-value" id="gpaResult">0.00 / 20</div><div id="gpaMention" class="note"></div></div>
+        <div id="gpaDetails" class="note"></div>
+      </div>
+    </section>
+    <section id="pomodoro" class="panel">
+      <div class="timer-box">
+        <span class="badge" id="timerModeLabel">جلسة تركيز (25 دقيقة)</span>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+        <p class="note">جلسات مراجعة مركّزة متبوعة باستراحة قصيرة.</p>
+        <div class="timer-controls">
+          <button type="button" class="btn" id="startTimerBtn">ابدأ</button>
+          <button type="button" class="btn secondary" id="pauseTimerBtn">إيقاف مؤقت</button>
+          <button type="button" class="btn secondary" id="resetTimerBtn">إعادة ضبط</button>
+          <button type="button" class="btn secondary" id="focusModeBtn">تركيز (25د)</button>
+          <button type="button" class="btn secondary" id="breakModeBtn">استراحة (5د)</button>
+        </div>
+      </div>
+    </section>
+    <section id="tasks" class="panel">
+      <div class="section-head"><div><h2>مهام المراجعة اليومية</h2><p class="note">تُحفظ مهامك تلقائياً على جهازك — ISSA • YOYO.</p></div></div>
+      <form class="task-form" id="taskForm">
+        <input type="text" id="taskInput" placeholder="أضف مهمة مراجعة أو حل تمرين..." required />
+        <button type="submit" class="btn">إضافة مهمة</button>
+      </form>
+      <ul class="task-list" id="taskList"></ul>
+    </section>
+  </div>
+    <script>
+    const LESSONS_DB = {
+      math_limits: { title: "النهايات، الاستمرارية، ومبرهنة القيم المتوسطة", body: "• حساب النهايات عند حدود مجال التعريف (∞- ، ∞+ ، أو عدد حقيقي) وتفسيرها هندسياً (مستقيمات مقاربة أفقية y=b، شاقولية x=a، أو مائلة y=ax+b).\n• إزالة حالات عدم التعيين (0/0، ∞/∞، ∞ - ∞، 0 × ∞) بالتحليل والاختزال، المرافق، العامل المشترك، أو النهايات الشهيرة (e^x/x، ln(1+x)/x، ln x/x).\n• الاستمرارية عند x0: lim f(x) = f(x0)؛ ومبرهنة القيم المتوسطة لإثبات وجود حل وحيد أو عدة حلول لمعادلة f(x) = k." },
+      math_deriv: { title: "الاشتقاقية، دراسة الدوال، والدوال الأصلية والتكاملات", body: "• قواعد الاشتقاق: (x^n)'=n·x^(n-1)، (e^x)'=e^x، (ln x)'=1/x، (u·v)'=u'v+uv'، (u/v)'=(u'v-uv')/v²، (g∘u)'=u'·(g'∘u).\n• دراسة الدوال: جدول التغيرات، القيم الحدية، نقطة الانعطاف (تغير إشارة f''), ومعادلة المماس y = f'(x0)(x-x0)+f(x0).\n• التكامل: ∫[a→b] f(x)dx = F(b)-F(a)؛ حساب المساحات بالوحدات المربعة (u.a) وحجم مجسم الدوران." },
+      math_exp_ln: { title: "الدوال الأسية واللوغاريتمية والمركبة", body: "• الأسية exp: e^(a+b)=e^a·e^b، e^(-a)=1/e^a، e^(na)=(e^a)^n؛ نهاياتها الشهيرة وتطبيقاتها في النمو والانحلال.\n• اللوغاريتمية ln: مجموعة التعريف ]0, +∞[، ln(ab)=ln a+ln b، ln(a/b)=ln a-ln b، ln(a^n)=n ln a.\n• التكافؤ الأساسي: y = e^x ⇔ x = ln y (مع y > 0)." },
+      math_seq: { title: "المتتاليات العددية والبرهان بالتراجع", body: "• الحسابية: Un+1 - Un = r، Un = Up + (n-p)r، مجموع حدود متتابعة S = (عدد الحدود / 2)(الحد الأول + الحد الأخير).\n• الهندسية: Un+1 = q·Un، Un = Up·q^(n-p)، المجموع S = الحد الأول × (1 - q^عدد الحدود)/(1 - q) (لـ q ≠ 1).\n• البرهان بالتراجع: نتحقق من أجل n0، نفرض صحة الخاصية عند n، ونبرهن صحتها عند n+1." },
+      math_complex: { title: "الأعداد المركبة والتحويلات النقطية", body: "• الشكل الجبري z = x + iy مع i² = -1؛ المرافق z̄ = x - iy؛ الطويلة r = |z| = √(x²+y²)؛ العمدة θ تحقق cos θ = x/r و sin θ = y/r.\n• الشكل الأسي z = r·e^(iθ) ودستور موافر (r·e^(iθ))^n = r^n·e^(inθ).\n• التحويلات النقطية: انسحاب بشعاع u(z0) → z' = z+z0؛ دوران بمركز Ω وزاوية α → z'-zΩ = e^(iα)(z-zΩ)." },
+      math_prob_arith: { title: "الاحتمالات، الموافقات، والهندسة في الفضاء", body: "• الاحتمالات: p(A∪B)=p(A)+p(B)-p(A∩B)، الاحتمالات الشرطية p_B(A) = p(A∩B)/p(B)، القانون الوسيطي، والأمل الرياضياتي E(X) والتباين V(X).\n• الموافقات في ℤ: a ≡ b [n] تعني أن (a-b) يقبل القسمة على n؛ موافقات القوى والجمع والضرب.\n• الهندسة في الفضاء: الجداء السلمي، معادلة مستوٍ، وتمثيل وسيطي لمستقيم." },
+      phys_kinetics: { title: "المتابعة الزمنية لتحول كيميائي", body: "• تقدم التفاعل x وجدول التقدم لتحديد المتفاعل المحد والتقدم الأعظمي x_max.\n• السرعة الحجمية للتفاعل v_vol = (1/V_T)·(dx/dt) وسرعة تشكل أو اختفاء نوع كيميائي.\n• زمن نصف التفاعل t_1/2: المدة اللازمة لبلوغ x(t_1/2) = x_max/2؛ والعوامل الحركية (الحرارة، التركيز، الوسيط)." },
+      phys_elec: { title: "الظواهر الكهربائية (RC، RL، RLC)", body: "• ثنائي القطب RC: شحن مكثفة u_C(t) = E(1 - e^(-t/τ)) مع τ = R·C؛ تفريغ u_C(t) = E·e^(-t/τ)؛ الطاقة المخزنة Ec = (1/2)C·u_C².\n• ثنائي القطب RL: إقامة التيار i(t) = I0(1 - e^(-t/τ)) مع τ = L/R_total؛ الطاقة المغناطيسية Em = (1/2)L·i².\n• دارة RLC متوالية: المعادلة التفاضلية للنظام الدوري وشبه الدوري واللادوري." },
+      phys_mech: { title: "الميكانيك: الأقمار والكواكب، السقوط، والقذائف", body: "• حركة قمر أو كوكب: بتطبيق القانون الثاني لنيوتن في مرجع مركزي، a_n = v²/r = G·M/r²، ومنه v = √(G·M/r) و T = 2π√(r³/(G·M)).\n• السقوط الشاقولي: دراسة القوى (الثقل، دافعة أرخميدس، والاحتكاك) والوصول إلى السرعة الحدية v_lim.\n• حركة القذيفة في حقل جاذبية منتظم: المعادلات الزمنية للسرعة والموضع ومعادلة المسار والمدى والذروة." },
+      phys_nuc: { title: "الظواهر النووية والطاقة النووية", body: "• التناقص الإشعاعي: N(t) = N0·e^(-λt)؛ النشاط الإشعاعي A(t) = λ·N(t)؛ زمن نصف العمر t_1/2 = ln(2)/λ.\n• التفاعلات النووية (انشطار واندماج) مع حفظ العدد الكتلي A والعدد الشحني Z.\n• طاقة الربط للنواة E_l = [Z·m_p + (A-Z)m_n - m_noyau]·c² وطاقة التحرر." },
+      phys_acid_ester: { title: "الأحماض والأسس، والأسترة والإماهة", body: "• التوازن الكيميائي، ثابت الحموضة K_A و pK_A = -log K_A، ومجال غلبة الصفة الحمضية أو القاعدية.\n• الأسترة: حمض كربوكسيلي + كحول ⇄ إستر + ماء؛ تحول بطيء ومحدود ويمكن تسريعه بالحرارة أو الوسيط وزيادة أحد المتفاعلات." },
+      bio_protein: { title: "تركيب البروتين وبنيته والنشاط الإنزيمي", body: "• الاستنساخ في النواة (ADN ← ARNm بإنزيم ARN بوليميراز) والترجمة في الهيولى (ARNm ← سلسلة ببتيدية عبر الريبوزوم و ARNt).\n• مستويات البنية الفراغية (أولية، ثانوية α و β، ثالثية، رابعية) والروابط الكيميائية (جسور ثنائية الكبريت، شاردية، هيدروجينية، كارهة للماء).\n• الإنزيم: طبيعة بروتينية، تكامل بنيوي بين الموقع الفعال والركيزة، وتأثير درجة الحرارة و pH على النشاط الإنزيمي." },
+      bio_immuno: { title: "المناعة والذات واللاذات وفيروس VIH", body: "• الذات واللاذات: جزيئات CMH (الصنف I على كل الخلايا المنواة، الصنف II على الخلايا العارضة) ونظام الزمر الدموية ABO.\n• الاستجابة المناعية الخلطية (أجسام مضادة من LB بعد تمايزها إلى بلازموسيت) والخلوية (خلايا LTc السمية).\n• دور الخلايا LT4 في تنشيط الاستجابتين، وكيف يسبب فيروس VIH عجزاً مناعياً." },
+      bio_neuro_photo: { title: "الاتصال العصبي، التركيب الضوئي، والتنفس والتخمر", body: "• الاتصال العصبي: توليد ونشر كمون العمل وانتقال السيال العصبي عبر المشبك بفضل المبلغات الكيميائية العصبية.\n• التركيب الضوئي: المرحلة الكيموضوئية (أكسدة الماء، تحرير O2، تركيب ATP و NADPH) والمرحلة الكيموحيوية (دورة كالفن لإنتاج المادة العضوية).\n• التنفس والتخمر: الهدم الكلي أو الجزئي للغلوكوز لإنتاج الطاقة (ATP)." },
+      ar_poems: { title: "شعر المهجر، الشعر السياسي التحرري، والالتزام", body: "• شعر المهجر: التأمل، النزعة الإنسانية، التعلق بالطبيعة، والبساطة في اللغة (إيليا أبو ماضي، جبران خليل جبران).\n• الشعر السياسي التحرري: مناهضة الاستعمار والدعوة للحرية والوحدة (مفدي زكريا، محمود درويش).\n• الالتزام: انخراط الأديب في قضايا مجتمعه وأمته والدفاع عنها." },
+      ar_rhetoric: { title: "النثر العلمي المتأدب، البناء الفكري واللغوي، والبلاغة", body: "• النثر العلمي المتأدب: سهولة الألفاظ، وضوح الأفكار، قلة الخيال، وموضوعية الطرح.\n• البناء الفكري واللغوي: استخراج الفكرة العامة والأفكار الأساسية، تحديد النمط، الصور البيانية (تشبيه، استعارة، كناية، مجاز)، وإعراب المفردات والجمل." },
+      islamic_core: { title: "العقيدة الإسلامية، مقاصد الشريعة، والربا", body: "• العقيدة الإسلامية: أثرها في تحرير العقل، تزكية النفس، وتوجيه السلوك الاجتماعي.\n• مقاصد الشريعة: الضروريات الخمس (الدين، النفس، العقل، النسل، المال)، الحاجيات، والتحسينيات.\n• الربا: تعريفه، أنواعه (ربا الفضل وربا النسيئة)، وحكمه وخطورته الاقتصادية والاجتماعية." },
+      islamic_fiqh: { title: "الميراث، الشركات، والوقف، والرسالة والاجتهاد", body: "• علم الميراث: أركانه، شروطه، أصحاب الفروض، والعصبات، والحجب.\n• المعاملات المالية والاجتماعية: الشركات المشروعة، الوقف، والاجتهاد ومصادر التشريع." },
+      hist_coldwar: { title: "الحرب الباردة وتشكل العالم (1945 - 1989)", body: "• معايير تشكل العالم بعد 1945، طبيعة الصراع بين المعسكرين، المشاريع الاقتصادية والأحلاف العسكرية.\n• أبرز الأزمات الدولية (برلين، كوبا، كوريا) وبروز حركة عدم الانحياز والتعايش السلمي." },
+      hist_rev: { title: "الثورة الجزائرية الكبرى وتصفية الاستعمار", body: "• جذور الحركة الوطنية وتطورها، تفجير الثورة في 1 نوفمبر 1954، التنظيم السياسي والعسكري، هجومات الشمال القسنطيني، ومؤتمر الصومام.\n• تصفية الاستعمار في إفريقيا وآسيا وحركات التحرر والدبلوماسية الجزائرية." },
+      hist_post89: { title: "تطور العلاقات الدولية وعالم ما بعد 1989", body: "• تفكك الكتلة الشرقية وسقوط الاتحاد السوفياتي، تشكل النظام الدولي الجديد، وتحول طبيعة الصراعات نحو الاقتصاد والتكنولوجيا." },
+      geo_trade: { title: "المبادلات والتنقلات في العالم", body: "• حركة رؤوس الأموال والتجارة الدولية، أسواق الطاقة (البترول والغاز) والمواد الغذائية، ودور التكتلات الاقتصادية." },
+      geo_powers: { title: "القوى الاقتصادية الكبرى والتنمية في الجزائر", body: "• عوامل القوة الاقتصادية في العالم ومظاهر هيمنتها، والتنمية في الجزائر وتنويع الاقتصاد وإقليم الجنوب." },
+      fr_guide: { title: "المنهجية، القواعد، والكتابة في اللغة الفرنسية", body: "• Compréhension de l'écrit: identifier la thèse, les arguments, les exemples et la visée communicative.\n• Langue: connecteurs logiques (cause, conséquence, opposition, but), concordance des temps, et voix passive.\n• Expression écrite: rédiger un résumé ou un compte rendu objectif structuré." },
+      en_guide: { title: "المنهجية، القواعد، والكتابة في اللغة الإنجليزية", body: "• Reading Comprehension: main idea, supporting ideas, reference words, and tone/purpose.\n• Grammar: Conditionals (0, 1, 2, 3), Passive Voice, Wishes, Quantifiers, and Modals.\n• Writing: clear thesis statement, topic sentences, logical transitions, and conclusion." },
+      ph_method: { title: "منهجية المقال الجدلي، الاستقصاء بالوضع، والمقارنة", body: "• المقال الجدلي: طرح المشكلة (تمهيد، تعريف، العناد الفلسفي، طرح الإشكال)؛ محاولة حلها (الموقف الأول + حججه + نقده، الموقف الثاني + حججه + نقده، التركيب)؛ وحل المشكلة.\n• الاستقصاء بالوضع: إثبات أطروحة والدفاع عنها وتفنيد خصومها.\n• المقارنة: أوجه التشابه، أوجه الاختلاف، والتداخل." },
+      ph_topics: { title: "المسائل الفلسفية: الإدراك، اللغة، الشعور، الحرية، والحق", body: "• الإدراك واللغة والفكر والشعور واللاوعي والذاكرة والخيال.\n• العادة والإرادة، الحرية والمسؤولية، الحق والواجب، العدل، والأنظمة الاقتصادية والسياسية." },
+      tech_eng: { title: "التكنولوجيا: كهربائية، ميكانيكية، مدنية، وهندسة الطرائق", body: "• الهندسة الكهربائية: الأنظمة الآلية، الجبر البولي والمنطق التوافقي والمتعاقب، والاستطاعة والتغذية.\n• الهندسة الميكانيكية: التحليل الوظيفي، مقاومة المواد، والتحويل الميكانيكي.\n• الهندسة المدنية: المنشآت، الخرسانة المسلحة، والحسابات الإنشائية.\n• هندسة الطرائق: الكيمياء العضوية والمعدنية، الحركية الكيميائية، والتحليل." },
+      gest_acc: { title: "التسيير المحاسبي والمالي", body: "• أعمال نهاية السنة: الاهتلاكات (الخطي والمتناقص)، المؤونات، وتسوية المخزونات والحسابات.\n• إعداد الكشوف المالية، تحليل الاستغلال والنتيجة، الميزانية الوظيفية، وحساب التكاليف والموازنات التقديرية." },
+      gest_econ_law: { title: "الاقتصاد، المناجمنت، والقانون", body: "• الاقتصاد والمناجمنت: النمو والتنمية الاقتصادية، التجارة الخارجية وميزان المدفوعات، والقيادة والاتصال والتحفيز والرقابة.\n• القانون: مصادر القانون، الالتزامات والعقود، أحكام عقد العمل، والمنازعات الاجتماعية." },
+      lit_math: { title: "الرياضيات للشعب الأدبية واللغات", body: "• المتتاليات الحسابية والهندسية، الحد العام، والمجموع.\n• الموافقات في ℤ، باقي القسمة الإقليدية، ودراسة دوال بسيطة." },
+      third_lang_guide: { title: "اللغة الأجنبية الثالثة (ألمانية / إسبانية / إيطالية)", body: "• قراءة النصوص واستخراج المعلومات الأساسية.\n• تصريف الأفعال الأساسية والضمائر والروابط البسيطة.\n• كتابة فقرة قصيرة ومنظمة حول موضوع مألوف." }
+    };    const STREAMS = {
+      sci: { name: "علوم تجريبية", subjects: [
+        { id: "bio", name: "علوم الطبيعة والحياة", coeff: 6, lessons: ["bio_protein", "bio_immuno", "bio_neuro_photo"] },
+        { id: "phys", name: "العلوم الفيزيائية", coeff: 5, lessons: ["phys_kinetics", "phys_elec", "phys_mech", "phys_nuc", "phys_acid_ester"] },
+        { id: "math", name: "الرياضيات", coeff: 5, lessons: ["math_limits", "math_deriv", "math_exp_ln", "math_seq", "math_complex", "math_prob_arith"] },
+        { id: "arabic", name: "اللغة العربية وآدابها", coeff: 3, lessons: ["ar_poems", "ar_rhetoric"] },
+        { id: "histgeo", name: "التاريخ والجغرافيا", coeff: 2, lessons: ["hist_coldwar", "hist_rev", "hist_post89", "geo_trade", "geo_powers"] },
+        { id: "islamic", name: "العلوم الإسلامية", coeff: 2, lessons: ["islamic_core", "islamic_fiqh"] },
+        { id: "philo", name: "الفلسفة", coeff: 2, lessons: ["ph_method", "ph_topics"] },
+        { id: "french", name: "اللغة الفرنسية", coeff: 2, lessons: ["fr_guide"] },
+        { id: "english", name: "اللغة الإنجليزية", coeff: 2, lessons: ["en_guide"] }
+      ]},
+      math: { name: "رياضيات", subjects: [
+        { id: "math", name: "الرياضيات", coeff: 7, lessons: ["math_limits", "math_deriv", "math_exp_ln", "math_seq", "math_complex", "math_prob_arith"] },
+        { id: "phys", name: "العلوم الفيزيائية", coeff: 6, lessons: ["phys_kinetics", "phys_elec", "phys_mech", "phys_nuc", "phys_acid_ester"] },
+        { id: "bio", name: "علوم الطبيعة والحياة", coeff: 2, lessons: ["bio_protein", "bio_immuno", "bio_neuro_photo"] },
+        { id: "arabic", name: "اللغة العربية وآدابها", coeff: 3, lessons: ["ar_poems", "ar_rhetoric"] },
+        { id: "histgeo", name: "التاريخ والجغرافيا", coeff: 2, lessons: ["hist_coldwar", "hist_rev", "hist_post89", "geo_trade", "geo_powers"] },
+        { id: "islamic", name: "العلوم الإسلامية", coeff: 2, lessons: ["islamic_core", "islamic_fiqh"] },
+        { id: "philo", name: "الفلسفة", coeff: 2, lessons: ["ph_method", "ph_topics"] },
+        { id: "french", name: "اللغة الفرنسية", coeff: 2, lessons: ["fr_guide"] },
+        { id: "english", name: "اللغة الإنجليزية", coeff: 2, lessons: ["en_guide"] }
+      ]},
+      tech: { name: "تقني رياضي", subjects: [
+        { id: "tech_sub", name: "التكنولوجيا (الهندسة)", coeff: 7, lessons: ["tech_eng"] },
+        { id: "math", name: "الرياضيات", coeff: 6, lessons: ["math_limits", "math_deriv", "math_exp_ln", "math_seq", "math_complex", "math_prob_arith"] },
+        { id: "phys", name: "العلوم الفيزيائية", coeff: 6, lessons: ["phys_kinetics", "phys_elec", "phys_mech", "phys_nuc", "phys_acid_ester"] },
+        { id: "arabic", name: "اللغة العربية وآدابها", coeff: 3, lessons: ["ar_poems", "ar_rhetoric"] },
+        { id: "histgeo", name: "التاريخ والجغرافيا", coeff: 2, lessons: ["hist_coldwar", "hist_rev", "hist_post89", "geo_trade", "geo_powers"] },
+        { id: "islamic", name: "العلوم الإسلامية", coeff: 2, lessons: ["islamic_core", "islamic_fiqh"] },
+        { id: "philo", name: "الفلسفة", coeff: 2, lessons: ["ph_method", "ph_topics"] },
+        { id: "french", name: "اللغة الفرنسية", coeff: 2, lessons: ["fr_guide"] },
+        { id: "english", name: "اللغة الإنجليزية", coeff: 2, lessons: ["en_guide"] }
+      ]},
+      gest: { name: "تسيير واقتصاد", subjects: [
+        { id: "acc", name: "التسيير المحاسبي والمالي", coeff: 6, lessons: ["gest_acc"] },
+        { id: "econ", name: "الاقتصاد والمناجمنت", coeff: 5, lessons: ["gest_econ_law"] },
+        { id: "math", name: "الرياضيات", coeff: 5, lessons: ["math_deriv", "math_exp_ln", "math_seq", "math_prob_arith"] },
+        { id: "law", name: "القانون", coeff: 2, lessons: ["gest_econ_law"] },
+        { id: "arabic", name: "اللغة العربية وآدابها", coeff: 3, lessons: ["ar_poems", "ar_rhetoric"] },
+        { id: "histgeo", name: "التاريخ والجغرافيا", coeff: 4, lessons: ["hist_coldwar", "hist_rev", "hist_post89", "geo_trade", "geo_powers"] },
+        { id: "islamic", name: "العلوم الإسلامية", coeff: 2, lessons: ["islamic_core", "islamic_fiqh"] },
+        { id: "philo", name: "الفلسفة", coeff: 2, lessons: ["ph_method", "ph_topics"] },
+        { id: "french", name: "اللغة الفرنسية", coeff: 2, lessons: ["fr_guide"] },
+        { id: "english", name: "اللغة الإنجليزية", coeff: 2, lessons: ["en_guide"] }
+      ]},
+      lit: { name: "آداب وفلسفة", subjects: [
+        { id: "philo", name: "الفلسفة", coeff: 6, lessons: ["ph_method", "ph_topics"] },
+        { id: "arabic", name: "اللغة العربية وآدابها", coeff: 6, lessons: ["ar_poems", "ar_rhetoric"] },
+        { id: "histgeo", name: "التاريخ والجغرافيا", coeff: 4, lessons: ["hist_coldwar", "hist_rev", "hist_post89", "geo_trade", "geo_powers"] },
+        { id: "islamic", name: "العلوم الإسلامية", coeff: 2, lessons: ["islamic_core", "islamic_fiqh"] },
+        { id: "french", name: "اللغة الفرنسية", coeff: 3, lessons: ["fr_guide"] },
+        { id: "english", name: "اللغة الإنجليزية", coeff: 3, lessons: ["en_guide"] },
+        { id: "math_lit", name: "الرياضيات", coeff: 2, lessons: ["lit_math"] }
+      ]},
+      lang: { name: "لغات أجنبية", subjects: [
+        { id: "french", name: "اللغة الفرنسية", coeff: 5, lessons: ["fr_guide"] },
+        { id: "english", name: "اللغة الإنجليزية", coeff: 5, lessons: ["en_guide"] },
+        { id: "arabic", name: "اللغة العربية وآدابها", coeff: 5, lessons: ["ar_poems", "ar_rhetoric"] },
+        { id: "third_lang", name: "اللغة الأجنبية الثالثة", coeff: 4, lessons: ["third_lang_guide"] },
+        { id: "philo", name: "الفلسفة", coeff: 2, lessons: ["ph_method", "ph_topics"] },
+        { id: "histgeo", name: "التاريخ والجغرافيا", coeff: 2, lessons: ["hist_coldwar", "hist_rev", "hist_post89", "geo_trade", "geo_powers"] },
+        { id: "islamic", name: "العلوم الإسلامية", coeff: 2, lessons: ["islamic_core", "islamic_fiqh"] },
+        { id: "math_lit", name: "الرياضيات", coeff: 2, lessons: ["lit_math"] }
+      ]}
+    };
+
+    const streamSelect = document.getElementById("streamSelect"), techBranchSelect = document.getElementById("techBranchSelect"),
+      currHeading = document.getElementById("currHeading"), currSub = document.getElementById("currSub"),
+      curriculumGrid = document.getElementById("curriculumGrid"), searchSubject = document.getElementById("searchSubject"),
+      lessonReader = document.getElementById("lessonReader"), readerSubjectBadge = document.getElementById("readerSubjectBadge"),
+      readerTitle = document.getElementById("readerTitle"), readerContent = document.getElementById("readerContent"),
+      gradesBody = document.getElementById("gradesBody"), gpaResult = document.getElementById("gpaResult"),
+      gpaMention = document.getElementById("gpaMention"), gpaDetails = document.getElementById("gpaDetails"),
+      sportCheck = document.getElementById("sportCheck"), sportGradeBox = document.getElementById("sportGradeBox"),
+      sportGrade = document.getElementById("sportGrade"), amazighCheck = document.getElementById("amazighCheck"),
+      amazighGradeBox = document.getElementById("amazighGradeBox"), amazighGrade = document.getElementById("amazighGrade");
+    let gradesState = {};
+
+    function getSubjectsForCurrentStream() {
+      const key = streamSelect.value, branch = techBranchSelect.value;
+      return STREAMS[key].subjects.map((sub) => key === "tech" && sub.id === "tech_sub" ? { ...sub, name: "التكنولوجيا — " + branch } : sub);
+    }
+    window.openLesson = (subjectName, lessonId) => {
+      const item = LESSONS_DB[lessonId]; if (!item) return;
+      readerSubjectBadge.textContent = subjectName; readerTitle.textContent = item.title; readerContent.textContent = item.body;
+      lessonReader.classList.add("open"); lessonReader.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    document.getElementById("closeReaderBtn").addEventListener("click", () => lessonReader.classList.remove("open"));
+
+    function renderCurriculum() {
+      const key = streamSelect.value, query = searchSubject.value.trim().toLowerCase(), subjects = getSubjectsForCurrentStream();
+      currHeading.textContent = "مواد ودروس شعبة " + STREAMS[key].name;
+      currSub.textContent = "اضغط على أي درس لقراءة ملخصه وشرحه مباشرة";
+      const filtered = subjects.filter((sub) => (sub.name + " " + sub.lessons.map((lid) => LESSONS_DB[lid] ? LESSONS_DB[lid].title + " " + LESSONS_DB[lid].body : "").join(" ")).toLowerCase().includes(query));
+      curriculumGrid.innerHTML = filtered.map((sub) => `<article class="card"><div class="card-top"><div class="card-title">${sub.name}</div><span class="coeff-tag">معامل ${sub.coeff}</span></div><div class="lesson-stack">${sub.lessons.map((lid) => { const l = LESSONS_DB[lid]; return l ? `<button type="button" class="lesson-btn" onclick="openLesson('${sub.name.replace(/'/g, "\\'")}','${lid}')">${l.title}</button>` : ""; }).join("")}</div></article>`).join("") || `<p class="note">لا توجد نتائج مطابقة.</p>`;
+    }
+
+    function renderCalculatorTable() {
+      const key = streamSelect.value, subjects = getSubjectsForCurrentStream();
+      if (!gradesState[key]) gradesState[key] = {};
+      gradesBody.innerHTML = subjects.map((sub) => {
+        const val = gradesState[key][sub.id] ?? "", num = parseFloat(val), total = !isNaN(num) ? (num * sub.coeff).toFixed(2) : "0.00";
+        return `<tr><td><strong>${sub.name}</strong></td><td>${sub.coeff}</td><td><input type="number" min="0" max="20" step="0.25" data-sub-id="${sub.id}" value="${val}" placeholder="0 - 20" /></td><td class="row-total">${total}</td></tr>`;
+      }).join("");
+      gradesBody.querySelectorAll("input[type='number']").forEach((inp) => inp.addEventListener("input", () => { gradesState[key][inp.dataset.subId] = inp.value; computeGPA(); }));
+      computeGPA();
+    }
+
+    function computeGPA() {
+      const key = streamSelect.value, subjects = getSubjectsForCurrentStream(), rows = gradesBody.querySelectorAll("tr");
+      let weightedSum = 0, coeffSum = 0;
+      subjects.forEach((sub, idx) => {
+        const mark = parseFloat(gradesState[key]?.[sub.id]), validMark = !isNaN(mark) ? Math.min(20, Math.max(0, mark)) : 0, rowSum = validMark * sub.coeff;
+        weightedSum += rowSum; coeffSum += sub.coeff; if (rows[idx]) rows[idx].querySelector(".row-total").textContent = rowSum.toFixed(2);
+      });
+      let bonus = 0;
+      if (sportCheck.checked) { const s = Math.min(20, Math.max(0, parseFloat(sportGrade.value) || 0)); if (s > 10) bonus += (s - 10); }
+      if (amazighCheck.checked) { const a = Math.min(20, Math.max(0, parseFloat(amazighGrade.value) || 0)); if (a > 10) bonus += (a - 10) * 2; }
+      const avg = coeffSum > 0 ? (weightedSum + bonus) / coeffSum : 0;
+      gpaResult.textContent = avg.toFixed(2) + " / 20";
+      gpaDetails.textContent = `مجموع النقاط: ${(weightedSum + bonus).toFixed(2)} ÷ المعاملات: ${coeffSum}`;
+      gpaMention.textContent = avg >= 16 ? "تقدير ممتاز" : avg >= 14 ? "تقدير جيد جداً" : avg >= 12 ? "تقدير جيد" : avg >= 10 ? "تقدير مقبول" : "بحاجة إلى تكثيف المراجعة";
+    }
+
+    function syncStreamUI() { techBranchSelect.style.display = streamSelect.value === "tech" ? "inline-block" : "none"; lessonReader.classList.remove("open"); renderCurriculum(); renderCalculatorTable(); }
+    streamSelect.addEventListener("change", syncStreamUI); techBranchSelect.addEventListener("change", syncStreamUI); searchSubject.addEventListener("input", renderCurriculum);
+    document.getElementById("resetGradesBtn").addEventListener("click", () => { gradesState[streamSelect.value] = {}; renderCalculatorTable(); });
+    sportCheck.addEventListener("change", () => { sportGradeBox.style.display = sportCheck.checked ? "flex" : "none"; computeGPA(); });
+    sportGrade.addEventListener("input", computeGPA);
+    amazighCheck.addEventListener("change", () => { amazighGradeBox.style.display = amazighCheck.checked ? "flex" : "none"; computeGPA(); });
+    amazighGrade.addEventListener("input", computeGPA);
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active"); document.getElementById(btn.dataset.tab).classList.add("active");
+    }));
+
+    let durationSec = 25 * 60, remainingSec = durationSec, timerInterval = null;
+    const timerDisplay = document.getElementById("timerDisplay"), timerModeLabel = document.getElementById("timerModeLabel");
+    function updateTimerText() { timerDisplay.textContent = `${String(Math.floor(remainingSec / 60)).padStart(2, "0")}:${String(remainingSec % 60).padStart(2, "0")}`; }
+    document.getElementById("startTimerBtn").addEventListener("click", () => { if (!timerInterval) timerInterval = setInterval(() => { if (remainingSec > 0) { remainingSec--; updateTimerText(); } else { clearInterval(timerInterval); timerInterval = null; } }, 1000); });
+    document.getElementById("pauseTimerBtn").addEventListener("click", () => { clearInterval(timerInterval); timerInterval = null; });
+    document.getElementById("resetTimerBtn").addEventListener("click", () => { clearInterval(timerInterval); timerInterval = null; remainingSec = durationSec; updateTimerText(); });
+    document.getElementById("focusModeBtn").addEventListener("click", () => { clearInterval(timerInterval); timerInterval = null; durationSec = 25 * 60; remainingSec = durationSec; timerModeLabel.textContent = "جلسة تركيز (25 دقيقة)"; updateTimerText(); });
+    document.getElementById("breakModeBtn").addEventListener("click", () => { clearInterval(timerInterval); timerInterval = null; durationSec = 5 * 60; remainingSec = durationSec; timerModeLabel.textContent = "استراحة قصيرة (5 دقائق)"; updateTimerText(); });
+
+    const TASKS_KEY = "bak_fi_jib_tasks_v1", taskForm = document.getElementById("taskForm"), taskInput = document.getElementById("taskInput"), taskList = document.getElementById("taskList");
+    let tasks = JSON.parse(localStorage.getItem(TASKS_KEY) || "[]");
+    function saveTasks() { localStorage.setItem(TASKS_KEY, JSON.stringify(tasks)); }
+    function renderTasks() { taskList.innerHTML = tasks.map((t, i) => `<li class="task-item"><div class="task-left"><input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTask(${i})" /><span class="${t.done ? "task-done" : ""}">${t.text}</span></div><button type="button" class="btn danger" onclick="deleteTask(${i})">حذف</button></li>`).join(""); }
+    window.toggleTask = (idx) => { tasks[idx].done = !tasks[idx].done; saveTasks(); renderTasks(); };
+    window.deleteTask = (idx) => { tasks.splice(idx, 1); saveTasks(); renderTasks(); };
+    taskForm.addEventListener("submit", (e) => { e.preventDefault(); const val = taskInput.value.trim(); if (!val) return; tasks.unshift({ text: val, done: false }); taskInput.value = ""; saveTasks(); renderTasks(); });
+
+    if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    syncStreamUI(); updateTimerText(); renderTasks();
+  </script>
+</body>
+</html>
